@@ -212,7 +212,7 @@ export function ReviewSection({
         </label>
       </div>
       {consentErrors.length > 0 && (
-        <p style={{ color: '#d93025', fontSize: 12.5, marginBottom: 14 }}>
+        <p style={{ color: 'var(--color-error)', fontSize: 12.5, marginBottom: 14 }}>
           {consentErrors.join(' ')}
         </p>
       )}

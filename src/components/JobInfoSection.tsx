@@ -43,7 +43,7 @@ export function JobInfoSection({
             height: 96,
             borderRadius: 10,
             border: '2px dashed var(--border)',
-            background: '#f7fafc',
+            background: 'var(--surface-sunken)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -57,7 +57,7 @@ export function JobInfoSection({
               style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8 }}
             />
           ) : (
-            <span style={{ fontSize: 12, color: '#9ca3af', fontWeight: 600 }}>Logo</span>
+            <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 600 }}>Logo</span>
           )}
         </div>
         <div style={{ flex: 1 }}>
@@ -119,10 +119,10 @@ export function JobInfoSection({
       <div className="section-divider" />
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: '#1a1f2b' }}>
+        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
           Ready to apply?
         </span>
-        <span style={{ fontSize: 13, color: '#6b7280' }}>
+        <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
           Fill in your details in the sections below to apply for this position.
         </span>
       </div>

@@ -25,7 +25,7 @@ export function EEOSection({ value, onChange }: EEOSectionProps) {
   const options = (list: string[]) => list.map((v) => ({ value: v, label: v }));
 
   return (
-    <section className="form-section" style={{ borderColor: '#cbd5e1' }}>
+    <section className="form-section" style={{ borderColor: 'var(--border-strong)' }}>
       <div className="section-header">
         <h2 className="section-title">Equal Employment Opportunity</h2>
         <p className="section-subtitle">
@@ -68,7 +68,7 @@ export function EEOSection({ value, onChange }: EEOSectionProps) {
         </Field>
       </div>
 
-      <p style={{ fontSize: 12.5, color: '#6b7280', fontStyle: 'italic', marginTop: 8 }}>
+      <p style={{ fontSize: 12.5, color: 'var(--text-tertiary)', fontStyle: 'italic', marginTop: 8 }}>
         Selecting "Prefer not to disclose" or leaving fields blank is a valid choice.
       </p>
     </section>

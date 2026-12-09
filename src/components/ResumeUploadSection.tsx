@@ -130,7 +130,7 @@ export function ResumeUploadSection({
 
       <div className="section-divider" />
 
-      <p style={{ fontSize: 13, color: '#6b7280' }}>
+      <p style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
         Tip: You can replace or remove any uploaded file at any time before submitting.
       </p>
     </section>

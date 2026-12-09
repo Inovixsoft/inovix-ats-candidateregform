@@ -302,8 +302,8 @@ export default function App() {
       </nav>
       <div className="app-body">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-          <span style={{ fontSize: 13, fontWeight: 600, color: '#6b7280' }}>{DATA_SECTIONS[step]}</span>
-          <span style={{ fontSize: 13, fontWeight: 700, color: '#1a9e6f' }}>{percent}% complete</span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-tertiary)' }}>{DATA_SECTIONS[step]}</span>
+          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-accent)' }}>{percent}% complete</span>
         </div>
         <div className="form-section">{Section}</div>
         <div className="btn-action-group">

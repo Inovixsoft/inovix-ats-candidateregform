@@ -132,7 +132,7 @@ export function EducationSection({
       </div>
 
       {value.length === 0 ? (
-        <p style={{ fontSize: 13, color: '#6b7280', textAlign: 'center', padding: '20px 0' }}>
+        <p style={{ fontSize: 13, color: 'var(--text-tertiary)', textAlign: 'center', padding: '20px 0' }}>
           No education entries added yet. Click "Add Education" to begin.
         </p>
       ) : (

@@ -120,7 +120,7 @@ function Entry({
               onChange={handleChange('currentlyWorking')}
               style={{ accentColor: 'var(--primary)' }}
             />
-            <span style={{ fontSize: 13, color: '#1a1f2b' }}>
+            <span style={{ fontSize: 13, color: 'var(--text-primary)' }}>
               I currently work here
             </span>
           </div>
@@ -164,7 +164,7 @@ export function WorkExperienceSection({
       </div>
 
       {value.length === 0 ? (
-        <p style={{ fontSize: 13, color: '#6b7280', textAlign: 'center', padding: '20px 0' }}>
+        <p style={{ fontSize: 13, color: 'var(--text-tertiary)', textAlign: 'center', padding: '20px 0' }}>
           No experience entries added yet. Click "Add Experience" to begin.
         </p>
       ) : (
