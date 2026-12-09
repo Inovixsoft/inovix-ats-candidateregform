@@ -15,9 +15,7 @@ export function ProgressIndicator({
         <span className="progress-label">Application progress</span>
         <span className="progress-value">{percent}%</span>
       </div>
-      <div className="progress-bar">
-        <div className="progress-fill" style={{ width: `${percent}%` }} />
-      </div>
+      <progress className="progress-bar" value={percent} max={100} aria-label="Application progress" />
     </div>
   );
 }

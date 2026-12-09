@@ -9,6 +9,14 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.3.0/600.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.3.0/700.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dejavu-sans@5.3.0/400.css" />
+    <script>
+      // Apply the saved theme before first paint (Inovix default: dark).
+      (function () {
+        var t = 'dark';
+        try { t = localStorage.getItem('inovix-theme') === 'light' ? 'light' : 'dark'; } catch (e) {}
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
     <title>Job Application | Careers Portal</title>
   </head>
   <body>

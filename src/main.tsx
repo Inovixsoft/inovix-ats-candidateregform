@@ -1,10 +1,16 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { FeedbackProvider } from './components/FeedbackProvider';
 import './index.css';
+import { initCardSpotlight } from './lib/spotlight';
+
+initCardSpotlight();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <FeedbackProvider>
+      <App />
+    </FeedbackProvider>
   </React.StrictMode>
 );

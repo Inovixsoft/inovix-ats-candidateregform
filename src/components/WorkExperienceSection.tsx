@@ -1,3 +1,4 @@
+import { Plus, Trash2 } from 'lucide-react';
 import {
   Field,
   Input,
@@ -21,10 +22,11 @@ function newEntry(): WorkExperience {
     companyName: '',
     jobTitle: '',
     employmentType: 'Full-time',
+    location: '',
     startDate: '',
     endDate: '',
     currentlyWorking: false,
-    responsibilities: '',
+    roleDescription: '',
   };
 }
 
@@ -63,6 +65,7 @@ function Entry({
           onClick={() => onRemove(entry.id)}
           title="Remove experience"
         >
+          <Trash2 className="icon-sm" aria-hidden="true" />
           Remove
         </button>
       </div>
@@ -81,7 +84,14 @@ function Entry({
             onChange={handleChange('jobTitle')}
           />
         </Field>
-        <Field label="Employment type">
+        <Field label="Location" hint="City, country or Remote">
+          <Input
+            id={`${errPrefix}-location`}
+            value={entry.location}
+            onChange={handleChange('location')}
+          />
+        </Field>
+        <Field label="Employment type" hint="Optional">
           <Select
             id={`${errPrefix}-type`}
             value={entry.employmentType}
@@ -112,25 +122,26 @@ function Entry({
       </div>
       <div className="entry-grid full">
         <Field label="Currently working here">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <label className="switch-row">
             <input
               id={`${errPrefix}-current`}
               type="checkbox"
+              role="switch"
+              className="switch"
               checked={entry.currentlyWorking}
               onChange={handleChange('currentlyWorking')}
-              style={{ accentColor: 'var(--primary)' }}
             />
-            <span style={{ fontSize: 13, color: 'var(--text-primary)' }}>
+            <span>
               I currently work here
             </span>
-          </div>
+          </label>
         </Field>
       </div>
-      <Field label="Job responsibilities" hint="Describe your key duties and achievements" className="full">
+      <Field label="Role description" hint="Describe your key duties and achievements" className="full">
         <TextArea
-          id={`${errPrefix}-responsibilities`}
-          value={entry.responsibilities}
-          onChange={handleChange('responsibilities')}
+          id={`${errPrefix}-role-description`}
+          value={entry.roleDescription}
+          onChange={handleChange('roleDescription')}
         />
       </Field>
     </div>
@@ -164,7 +175,7 @@ export function WorkExperienceSection({
       </div>
 
       {value.length === 0 ? (
-        <p style={{ fontSize: 13, color: 'var(--text-tertiary)', textAlign: 'center', padding: '20px 0' }}>
+        <p className="empty-state">
           No experience entries added yet. Click "Add Experience" to begin.
         </p>
       ) : (
@@ -186,7 +197,8 @@ export function WorkExperienceSection({
         className="btn-add-section"
         onClick={addEntry}
       >
-        + Add Another Experience
+        <Plus className="icon-sm" aria-hidden="true" />
+        Add Another Experience
       </button>
     </section>
   );

@@ -1,14 +1,14 @@
 import { FormData, WorkExperience, Education } from '../types';
+import { CircleAlert } from 'lucide-react';
 import { formatFileSize } from './ui';
+import { REQUIRE_FIELDS } from '../config';
 
 interface ReviewSectionProps {
   data: FormData;
   onEdit: () => void;
   onSubmit: () => void;
-  privacyAccepted: boolean;
-  termsAccepted: boolean;
-  onPrivacyChange: (checked: boolean) => void;
-  onTermsChange: (checked: boolean) => void;
+  accuracyConfirmed: boolean;
+  onAccuracyChange: (checked: boolean) => void;
   consentErrors: string[];
 }
 
@@ -18,13 +18,17 @@ export function ReviewSection({
   data,
   onEdit,
   onSubmit,
-  privacyAccepted,
-  termsAccepted,
-  onPrivacyChange,
-  onTermsChange,
+  accuracyConfirmed,
+  onAccuracyChange,
   consentErrors,
 }: ReviewSectionProps) {
-  const { personal, workExperience, education, additional, documents, eeo } = data;
+  const { jobInfo, personal, workExperience, education, skills, additional, documents, eeo } = data;
+  const phone = [personal.phoneCountryCode, personal.phone].filter(Boolean).join(' ');
+  const month = (v: string) => {
+    if (!v) return '—';
+    const [y, m] = v.split('-').map(Number);
+    return new Date(y, m - 1).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+  };
 
   return (
     <section className="form-section">
@@ -36,6 +40,20 @@ export function ReviewSection({
       </div>
 
       <div className="review-card">
+        <h3 className="review-title">Position</h3>
+        <div className="review-grid">
+          <div className="review-item">
+            <span className="label">Job title</span>
+            <span className="value">{blank(jobInfo.jobTitle)}</span>
+          </div>
+          <div className="review-item">
+            <span className="label">Company</span>
+            <span className="value">{blank(jobInfo.companyName)}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="review-card">
         <h3 className="review-title">Personal Information</h3>
         <div className="review-grid">
           <div className="review-item">
@@ -43,17 +61,21 @@ export function ReviewSection({
             <span className="value">{blank(personal.firstName)} {blank(personal.lastName)}</span>
           </div>
           <div className="review-item">
+            <span className="label">Preferred name</span>
+            <span className="value">{blank(personal.preferredName)}</span>
+          </div>
+          <div className="review-item">
             <span className="label">Email</span>
             <span className="value">{blank(personal.email)}</span>
           </div>
           <div className="review-item">
             <span className="label">Phone</span>
-            <span className="value">{blank(personal.phone)}</span>
+            <span className="value">{blank(phone)}</span>
           </div>
           <div className="review-item">
             <span className="label">Location</span>
             <span className="value">
-              {[personal.city, personal.state, personal.country].filter(Boolean).join(', ') || '—'}
+              {[personal.city, personal.state, personal.country, personal.postalCode].filter(Boolean).join(', ') || '—'}
             </span>
           </div>
           <div className="review-item">
@@ -61,8 +83,12 @@ export function ReviewSection({
             <span className="value">{blank(personal.linkedIn)}</span>
           </div>
           <div className="review-item">
-            <span className="label">Portfolio</span>
-            <span className="value">{blank(personal.portfolio)}</span>
+            <span className="label">Website</span>
+            <span className="value">{blank(personal.website)}</span>
+          </div>
+          <div className="review-item">
+            <span className="label">How did you hear about us</span>
+            <span className="value">{blank(personal.howDidYouHear)}</span>
           </div>
         </div>
       </div>
@@ -89,7 +115,9 @@ export function ReviewSection({
       </div>
 
       <div className="review-card">
-        <h3 className="review-title">Work Experience ({workExperience.length})</h3>
+        <h3 className="review-title">
+          Work Experience <span className="badge">{workExperience.length}</span>
+        </h3>
         {workExperience.length === 0 ? (
           <p className="review-empty">No work experience added.</p>
         ) : (
@@ -100,8 +128,8 @@ export function ReviewSection({
                 <span className="value">
                   {blank(exp.jobTitle)} at {blank(exp.companyName)}
                 </span>
-                <span className="label" style={{ marginTop: 4 }}>
-                  {exp.employmentType} • {blank(exp.startDate)} to{' '}
+                <span className="label review-meta">
+                  {[exp.employmentType, exp.location].filter(Boolean).join(' • ')} • {blank(exp.startDate)} to{' '}
                   {exp.currentlyWorking ? 'Present' : blank(exp.endDate)}
                 </span>
               </div>
@@ -111,7 +139,9 @@ export function ReviewSection({
       </div>
 
       <div className="review-card">
-        <h3 className="review-title">Education ({education.length})</h3>
+        <h3 className="review-title">
+          Education &amp; Skills <span className="badge">{education.length}</span>
+        </h3>
         {education.length === 0 ? (
           <p className="review-empty">No education added.</p>
         ) : (
@@ -120,33 +150,39 @@ export function ReviewSection({
               <div key={edu.id} className="review-item full">
                 <span className="label">{blank(edu.degree)} in {blank(edu.fieldOfStudy)}</span>
                 <span className="value">
-                  {blank(edu.schoolName)} • {blank(edu.startYear)}–{blank(edu.graduationYear)}
-                  {edu.grade ? ` • Grade: ${edu.grade}` : ''}
+                  {blank(edu.schoolName)} • {month(edu.fromDate)} to {month(edu.toDate)}
+                  {edu.grade ? ` • GPA / Grade: ${edu.grade}` : ''}
                 </span>
               </div>
             ))}
           </div>
         )}
+        <div className="review-grid review-skills">
+          <div className="review-item full">
+            <span className="label">Key skills</span>
+            <span className="value">{blank(skills.keySkills)}</span>
+          </div>
+          <div className="review-item">
+            <span className="label">Certifications</span>
+            <span className="value">{blank(skills.certifications)}</span>
+          </div>
+          <div className="review-item">
+            <span className="label">Languages</span>
+            <span className="value">{blank(skills.languages)}</span>
+          </div>
+        </div>
       </div>
 
       <div className="review-card">
-        <h3 className="review-title">Additional Questions</h3>
+        <h3 className="review-title">Screening Questions</h3>
         <div className="review-grid">
           <div className="review-item full">
             <span className="label">Interest</span>
             <span className="value">{blank(additional.interest)}</span>
           </div>
-          <div className="review-item full">
-            <span className="label">Key skills</span>
-            <span className="value">{blank(additional.keySkills)}</span>
-          </div>
           <div className="review-item">
             <span className="label">Years of experience</span>
             <span className="value">{blank(additional.yearsExperience)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Current salary</span>
-            <span className="value">{blank(additional.currentSalary)}</span>
           </div>
           <div className="review-item">
             <span className="label">Expected salary</span>
@@ -157,6 +193,10 @@ export function ReviewSection({
             <span className="value">{blank(additional.noticePeriod)}</span>
           </div>
           <div className="review-item">
+            <span className="label">Earliest start date</span>
+            <span className="value">{blank(additional.earliestStartDate)}</span>
+          </div>
+          <div className="review-item">
             <span className="label">Willing to relocate</span>
             <span className="value">{blank(additional.willingRelocate)}</span>
           </div>
@@ -164,19 +204,29 @@ export function ReviewSection({
             <span className="label">Authorized to work</span>
             <span className="value">{blank(additional.authorizedToWork)}</span>
           </div>
+          <div className="review-item">
+            <span className="label">Needs visa sponsorship</span>
+            <span className="value">{blank(additional.needsSponsorship)}</span>
+          </div>
         </div>
       </div>
 
       <div className="review-card">
-        <h3 className="review-title">Equal Employment Opportunity</h3>
+        <h3 className="review-title">
+          Equal Employment Opportunity <span className="badge badge-neutral">Voluntary</span>
+        </h3>
         <div className="review-grid">
           <div className="review-item">
             <span className="label">Gender</span>
             <span className="value">{blank(eeo.gender)}</span>
           </div>
           <div className="review-item">
-            <span className="label">Ethnicity</span>
-            <span className="value">{blank(eeo.ethnicity)}</span>
+            <span className="label">Hispanic or Latino</span>
+            <span className="value">{blank(eeo.hispanicLatino)}</span>
+          </div>
+          <div className="review-item">
+            <span className="label">Race</span>
+            <span className="value">{blank(eeo.race)}</span>
           </div>
           <div className="review-item">
             <span className="label">Veteran status</span>
@@ -192,27 +242,19 @@ export function ReviewSection({
       <div className="consent-group">
         <input
           type="checkbox"
-          id="consent-privacy"
-          checked={privacyAccepted}
-          onChange={(e) => onPrivacyChange(e.target.checked)}
+          id="consent-accurate"
+          className="consent-checkbox"
+          checked={accuracyConfirmed}
+          onChange={(e) => onAccuracyChange(e.target.checked)}
         />
-        <label className="consent-label" htmlFor="consent-privacy">
-          I have read and accept the <a href="#" style={{ textDecoration: 'underline' }}>Privacy Policy</a>
-        </label>
-      </div>
-      <div className="consent-group">
-        <input
-          type="checkbox"
-          id="consent-terms"
-          checked={termsAccepted}
-          onChange={(e) => onTermsChange(e.target.checked)}
-        />
-        <label className="consent-label" htmlFor="consent-terms">
-          I agree to the <a href="#" style={{ textDecoration: 'underline' }}>Terms and Conditions</a>
+        <label className="consent-label" htmlFor="consent-accurate">
+          I confirm that the information in this application is accurate and complete.
+          {REQUIRE_FIELDS && <span className="field-required"> *</span>}
         </label>
       </div>
       {consentErrors.length > 0 && (
-        <p style={{ color: 'var(--color-error)', fontSize: 12.5, marginBottom: 14 }}>
+        <p className="alert" role="alert">
+          <CircleAlert className="icon-sm" aria-hidden="true" />
           {consentErrors.join(' ')}
         </p>
       )}
@@ -221,7 +263,7 @@ export function ReviewSection({
         <button type="button" className="btn btn-ghost" onClick={onEdit}>
           Back to Edit
         </button>
-        <button type="button" className="btn btn-primary" onClick={onSubmit} disabled={!privacyAccepted || !termsAccepted}>
+        <button type="button" className="btn btn-primary" onClick={onSubmit} disabled={REQUIRE_FIELDS && !accuracyConfirmed}>
           Submit Application
         </button>
       </div>

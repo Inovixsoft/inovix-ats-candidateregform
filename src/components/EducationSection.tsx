@@ -1,3 +1,4 @@
+import { Plus, Trash2 } from 'lucide-react';
 import {
   Field,
   Input,
@@ -15,8 +16,8 @@ function newEntry(): Education {
     schoolName: '',
     degree: '',
     fieldOfStudy: '',
-    startYear: '',
-    graduationYear: '',
+    fromDate: '',
+    toDate: '',
     grade: '',
   };
 }
@@ -52,11 +53,12 @@ function Entry({
           onClick={() => onRemove(entry.id)}
           title="Remove education"
         >
+          <Trash2 className="icon-sm" aria-hidden="true" />
           Remove
         </button>
       </div>
       <div className="entry-grid">
-        <Field label="School / University name">
+        <Field label="School or University">
           <Input
             id={`${errPrefix}-school`}
             value={entry.schoolName}
@@ -77,23 +79,23 @@ function Entry({
             onChange={handleChange('fieldOfStudy')}
           />
         </Field>
-        <Field label="Start year">
+        <Field label="From" hint="Month and year">
           <Input
-            id={`${errPrefix}-start`}
-            type="number"
-            value={entry.startYear}
-            onChange={handleChange('startYear')}
+            id={`${errPrefix}-from`}
+            type="month"
+            value={entry.fromDate}
+            onChange={handleChange('fromDate')}
           />
         </Field>
-        <Field label="Graduation year">
+        <Field label="To" hint="Month and year (or expected)">
           <Input
-            id={`${errPrefix}-graduation`}
-            type="number"
-            value={entry.graduationYear}
-            onChange={handleChange('graduationYear')}
+            id={`${errPrefix}-to`}
+            type="month"
+            value={entry.toDate}
+            onChange={handleChange('toDate')}
           />
         </Field>
-        <Field label="Grade / Percentage">
+        <Field label="GPA / Grade / Percentage" hint="As on your transcript, e.g. 3.6/4.0, A or 82%">
           <Input
             id={`${errPrefix}-grade`}
             value={entry.grade}
@@ -132,7 +134,7 @@ export function EducationSection({
       </div>
 
       {value.length === 0 ? (
-        <p style={{ fontSize: 13, color: 'var(--text-tertiary)', textAlign: 'center', padding: '20px 0' }}>
+        <p className="empty-state">
           No education entries added yet. Click "Add Education" to begin.
         </p>
       ) : (
@@ -154,7 +156,8 @@ export function EducationSection({
         className="btn-add-section"
         onClick={addEntry}
       >
-        + Add Education
+        <Plus className="icon-sm" aria-hidden="true" />
+        Add Education
       </button>
     </section>
   );

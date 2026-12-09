@@ -1,3 +1,5 @@
+import { CircleCheck } from 'lucide-react';
+
 interface SuccessScreenProps {
   onHome: () => void;
 }
@@ -5,7 +7,9 @@ interface SuccessScreenProps {
 export function SuccessScreen({ onHome }: SuccessScreenProps) {
   return (
     <div className="success-screen">
-      <div className="success-icon">✓</div>
+      <div className="success-icon">
+        <CircleCheck className="icon-xl" aria-hidden="true" />
+      </div>
       <h1 className="success-title">Application submitted!</h1>
       <p className="success-message">
         Thank you for applying. Your application has been recorded (frontend demo only — no data was sent to a server).

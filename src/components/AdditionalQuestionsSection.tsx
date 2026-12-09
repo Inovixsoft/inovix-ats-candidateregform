@@ -9,6 +9,7 @@ import {
   YES_NO_OPTIONS,
   YesNo,
 } from '../types';
+import { REQUIRE_FIELDS } from '../config';
 
 interface AdditionalQuestionsSectionProps {
   value: AdditionalQuestions;
@@ -27,16 +28,16 @@ export function AdditionalQuestionsSection({
       onChange({ ...value, [key]: e.target.value });
     };
 
-  const handleRadioChange = (key: 'willingRelocate' | 'authorizedToWork') => (val: string) => {
+  const handleRadioChange = (key: 'willingRelocate' | 'authorizedToWork' | 'needsSponsorship') => (val: string) => {
     onChange({ ...value, [key]: val as YesNo });
   };
 
   return (
     <section className="form-section">
       <div className="section-header">
-        <h2 className="section-title">Additional Questions</h2>
+        <h2 className="section-title">Screening Questions</h2>
         <p className="section-subtitle">
-          Help us get to know you better. Fields marked with * are required.
+          A few questions from the hiring team.{REQUIRE_FIELDS && ' Fields marked with * are required.'}
         </p>
       </div>
 
@@ -44,33 +45,20 @@ export function AdditionalQuestionsSection({
         <Field label="Why are you interested in this position?" required>
           <TextArea
             id="qa-interest"
+            showSuccess
             value={value.interest}
             onChange={handleChange('interest')}
             error={errors.interest}
           />
         </Field>
-        <Field label="What are your key skills?" required hint="Comma-separated, e.g. React, TypeScript, SQL">
-          <Input
-            id="qa-skills"
-            value={value.keySkills}
-            onChange={handleChange('keySkills')}
-            error={errors.keySkills}
-          />
-        </Field>
         <Field label="Total years of experience" required hint="Whole number">
           <Input
             id="qa-years"
+            showSuccess
             type="number"
             value={value.yearsExperience}
             onChange={handleChange('yearsExperience')}
             error={errors.yearsExperience}
-          />
-        </Field>
-        <Field label="Current salary" hint="Optional (e.g. $80,000)">
-          <Input
-            id="qa-current-salary"
-            value={value.currentSalary}
-            onChange={handleChange('currentSalary')}
           />
         </Field>
         <Field label="Expected salary" hint="Optional (e.g. $100,000)">
@@ -85,6 +73,14 @@ export function AdditionalQuestionsSection({
             id="qa-notice"
             value={value.noticePeriod}
             onChange={handleChange('noticePeriod')}
+          />
+        </Field>
+        <Field label="Earliest start date" hint="Optional">
+          <Input
+            id="qa-start-date"
+            type="date"
+            value={value.earliestStartDate}
+            onChange={handleChange('earliestStartDate')}
           />
         </Field>
         <Field label="Are you willing to relocate?" required>
@@ -103,6 +99,15 @@ export function AdditionalQuestionsSection({
             onChange={handleRadioChange('authorizedToWork')}
             options={YES_NO_OPTIONS.map((v) => ({ value: v, label: v }))}
             error={errors.authorizedToWork}
+          />
+        </Field>
+        <Field label="Will you now or in the future require visa sponsorship to work here?" required>
+          <RadioGroup
+            name="needs-sponsorship"
+            value={value.needsSponsorship}
+            onChange={handleRadioChange('needsSponsorship')}
+            options={YES_NO_OPTIONS.map((v) => ({ value: v, label: v }))}
+            error={errors.needsSponsorship}
           />
         </Field>
       </div>

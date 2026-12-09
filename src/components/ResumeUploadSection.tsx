@@ -1,6 +1,9 @@
-import { ChangeEvent, useState } from 'react';
+import { ChangeEvent, DragEvent, useEffect, useRef, useState } from 'react';
 import { Documents, EMPTY_UPLOADED_FILE, UploadedFile } from '../types';
+import { Paperclip, FileText, CircleCheck, CircleAlert, LoaderCircle } from 'lucide-react';
 import { Field, formatFileSize } from './ui';
+import { useFeedback } from '../lib/feedback';
+import { REQUIRE_FIELDS } from '../config';
 
 interface UploadFieldProps {
   docKey: keyof Documents;
@@ -10,6 +13,16 @@ interface UploadFieldProps {
   onChange: (doc: UploadedFile) => void;
 }
 
+type ReadState = { status: 'idle' } | { status: 'reading'; percent: number } | { status: 'ready' } | { status: 'failed' };
+
+/** True when the file's extension is in the accept list (e.g. ".pdf, .doc, .docx"). */
+function isAccepted(file: File, accept: string): boolean {
+  const allowed = accept.split(',').map((a) => a.trim().toLowerCase()).filter(Boolean);
+  if (allowed.length === 0) return true;
+  const name = file.name.toLowerCase();
+  return allowed.some((ext) => name.endsWith(ext));
+}
+
 function UploadField({
   docKey,
   label,
@@ -17,23 +30,75 @@ function UploadField({
   value,
   onChange,
 }: UploadFieldProps) {
+  const { showToast } = useFeedback();
   const [displayName, setDisplayName] = useState(value.name);
   const [localFile, setLocalFile] = useState<File | null>(value.file);
+  const [dragOver, setDragOver] = useState(false);
+  const [rejected, setRejected] = useState('');
+  const [read, setRead] = useState<ReadState>(value.file ? { status: 'ready' } : { status: 'idle' });
+  const readerRef = useRef<FileReader | null>(null);
   const activeFile = localFile || value.file;
 
-  const handleSelect = (e: ChangeEvent<HTMLInputElement>) => {
-    const selected = e.target.files?.[0] || null;
+  useEffect(() => () => readerRef.current?.abort(), []);
+
+  // Reads the file in the browser so the progress bar shows real progress; nothing is uploaded.
+  const readLocally = (file: File) => {
+    readerRef.current?.abort();
+    const reader = new FileReader();
+    readerRef.current = reader;
+    setRead({ status: 'reading', percent: 0 });
+    reader.onprogress = (e) => {
+      if (e.lengthComputable) setRead({ status: 'reading', percent: Math.round((e.loaded / e.total) * 100) });
+    };
+    reader.onload = () => {
+      setRead({ status: 'ready' });
+      showToast({ message: `${file.name} added.` });
+    };
+    reader.onerror = () => setRead({ status: 'failed' });
+    reader.readAsArrayBuffer(file);
+  };
+
+  const acceptFile = (selected: File | null) => {
+    setRejected('');
     setLocalFile(selected);
     setDisplayName(selected ? selected.name : '');
-    e.target.value = '';
     if (selected) {
       onChange({ file: selected, name: selected.name, size: selected.size });
+      readLocally(selected);
     }
   };
 
+  const handleSelect = (e: ChangeEvent<HTMLInputElement>) => {
+    const selected = e.target.files?.[0] || null;
+    e.target.value = '';
+    acceptFile(selected);
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    if (!dragOver) setDragOver(true);
+  };
+
+  const handleDragLeave = () => setDragOver(false);
+
+  const handleDrop = (e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    setDragOver(false);
+    const dropped = e.dataTransfer.files?.[0];
+    if (!dropped) return;
+    if (!isAccepted(dropped, accept)) {
+      setRejected(`${dropped.name} isn't an accepted file type. Use ${accept}.`);
+      return;
+    }
+    acceptFile(dropped);
+  };
+
   const handleRemove = () => {
+    readerRef.current?.abort();
     setLocalFile(null);
     setDisplayName('');
+    setRead({ status: 'idle' });
     onChange({ ...EMPTY_UPLOADED_FILE });
   };
 
@@ -45,23 +110,50 @@ function UploadField({
   const inputId = `file-input-${String(docKey)}`;
 
   return (
-    <Field label={label} hint={accept} id={inputId}>
+    <Field label={label} hint={accept} id={inputId} error={rejected || undefined}>
       <input
         type="file"
         accept={accept}
         onChange={handleSelect}
         id={inputId}
-        style={{ display: 'none' }}
+        hidden
       />
       {hasFile ? (
-        <div className="file-item">
+        <div
+          className={`file-item ${dragOver ? 'drag-over' : ''}`}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
+          <FileText className="icon" aria-hidden="true" />
           <div className="file-info">
             <div className="file-name">{displayName || value.name}</div>
             <div className="file-meta">
               {formatFileSize(activeFile.size)} • {accept}
             </div>
+            {read.status === 'reading' && (
+              <div className="file-progress">
+                <progress className="progress-bar" value={read.percent} max={100} aria-label={`Reading ${displayName}`} />
+                <span className="file-status">
+                  <LoaderCircle className="icon-sm spinner" aria-hidden="true" />
+                  Reading file… {read.percent}%
+                </span>
+              </div>
+            )}
+            {read.status === 'ready' && (
+              <span className="success-text">
+                <CircleCheck className="icon-sm" aria-hidden="true" />
+                Ready to submit
+              </span>
+            )}
+            {read.status === 'failed' && (
+              <span className="error-text">
+                <CircleAlert className="icon-sm" aria-hidden="true" />
+                This file couldn't be read. Try choosing it again.
+              </span>
+            )}
           </div>
-          <div style={{ display: 'flex', gap: 8, flexDirection: 'column' }}>
+          <div className="file-actions">
             <button type="button" className="btn-remove-file" onClick={handleRemove}>
               Remove
             </button>
@@ -71,12 +163,20 @@ function UploadField({
           </div>
         </div>
       ) : (
-        <>
-          <div className="upload-icon">📎</div>
-          <div className="upload-title">Upload file</div>
-          <div className="upload-hint">Drag and drop or click to browse</div>
-          <div className="upload-accepted">Accepted: {accept}</div>
-        </>
+        <label
+          htmlFor={inputId}
+          className={`upload-area ${dragOver ? 'drag-over' : ''}`}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
+          <span className="upload-icon">
+            <Paperclip className="icon" aria-hidden="true" />
+          </span>
+          <span className="upload-title">{dragOver ? 'Drop to add file' : 'Upload file'}</span>
+          <span className="upload-hint">Drag and drop or click to browse</span>
+          <span className="upload-accepted">Accepted: {accept}</span>
+        </label>
       )}
     </Field>
   );
@@ -105,7 +205,7 @@ export function ResumeUploadSection({
       <div className="form-grid full">
         <UploadField
           docKey="resume"
-          label="Upload Resume *"
+          label={REQUIRE_FIELDS ? 'Upload Resume *' : 'Upload Resume'}
           accept={ACCEPT}
           value={documents.resume}
           onChange={(doc) => onDocumentsChange({ ...documents, resume: doc })}
@@ -130,7 +230,7 @@ export function ResumeUploadSection({
 
       <div className="section-divider" />
 
-      <p style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
+      <p className="section-note">
         Tip: You can replace or remove any uploaded file at any time before submitting.
       </p>
     </section>
