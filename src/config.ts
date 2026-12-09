@@ -9,3 +9,16 @@
  * Set it back to true once the project is finished.
  */
 export const REQUIRE_FIELDS = false;
+
+/** Base URL of the backend, read from VITE_API_URL in the .env file. Never hardcode it here. */
+export const API_BASE_URL: string = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+
+/**
+ * True once VITE_API_URL is set. Until then the form makes no server calls at
+ * all, so every step can be clicked through: nothing is saved or uploaded,
+ * "Save and finish later" is hidden, and Submit just shows the thank-you page.
+ */
+export const BACKEND_CONNECTED = API_BASE_URL !== '';
+
+/** Job shown when the page is opened without ?job=<id>, read from VITE_DEFAULT_JOB_ID. Optional. */
+export const DEFAULT_JOB_ID: string = import.meta.env.VITE_DEFAULT_JOB_ID ?? '';

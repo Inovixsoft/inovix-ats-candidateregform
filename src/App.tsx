@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import {
   FormData,
   INITIAL_FORM_DATA,
@@ -9,6 +9,18 @@ import {
   Documents,
 } from './types';
 import { reviewSchema } from './shared/applicationSchemas';
+import {
+  getJob,
+  saveStep,
+  submit,
+  resumeDraft,
+  requestResumeLink,
+  toDraftData,
+  type StepKey,
+  type SubmitReceipt,
+} from './lib/api';
+import { SaveForLaterDialog, type SendResult } from './components/SaveForLaterDialog';
+import { type JobLoadState } from './components/JobInfoSection';
 import { validateStep1, validateStep1Field } from './lib/step1';
 import { ProgressIndicator } from './components/ProgressIndicator';
 import { AppHeader } from './components/AppHeader';
@@ -26,10 +38,25 @@ import { EEOSection } from './components/EEOSection';
 import { ReviewSection } from './components/ReviewSection';
 import { SuccessScreen } from './components/SuccessScreen';
 import { SkillsSection } from './components/SkillsSection';
-import { REQUIRE_FIELDS } from './config';
+import { BACKEND_CONNECTED, DEFAULT_JOB_ID, REQUIRE_FIELDS } from './config';
 
 const DATA_SECTIONS = SECTION_LABELS.slice(0, -1); // 6 form steps; the last label is Review & Submit
 const REVIEW_INDEX = SECTION_LABELS.length - 1;
+/** What each form step is called when it is saved to the server. */
+const STEP_KEYS: StepKey[] = ['job', 'personal', 'experience', 'education', 'screening', 'eeo'];
+
+/** Reads ?job= and ?resume= from the address bar. */
+function readUrlParams() {
+  const params = new URLSearchParams(window.location.search);
+  return { jobId: params.get('job') || DEFAULT_JOB_ID, resumeToken: params.get('resume') };
+}
+
+/** Removes ?resume= from the address bar so a refresh doesn't reload the old draft. */
+function clearResumeParam() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('resume');
+  window.history.replaceState(null, '', url.toString());
+}
 
 type View = 'form' | 'review' | 'success';
 
@@ -39,7 +66,7 @@ function isEmpty(v: string | undefined | null): boolean {
 
 function validateDocuments(d: Documents): Record<string, string> {
   const e: Record<string, string> = {};
-  if (!d.resume.file) e.resume = 'Resume upload is required';
+  if (!d.resume.fileId) e.resume = 'Resume upload is required';
   return e;
 }
 
@@ -82,12 +109,84 @@ export default function App() {
   const [step, setStep] = useState(0);
   const [data, setData] = useState<FormData>(INITIAL_FORM_DATA);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [applicationId, setApplicationId] = useState<string | null>(null);
+  const [jobLoad, setJobLoad] = useState<JobLoadState>({ status: 'loading' });
+  const [saving, setSaving] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [honeypot, setHoneypot] = useState('');
+  const [saveLaterOpen, setSaveLaterOpen] = useState(false);
+  const [receipt, setReceipt] = useState<(SubmitReceipt & { submittedAt: Date }) | null>(null);
+
+  const loadJob = useCallback(async () => {
+    if (!BACKEND_CONNECTED) {
+      setJobLoad({ status: 'offline' });
+      return;
+    }
+    const { jobId } = readUrlParams();
+    if (!jobId) {
+      setJobLoad({ status: 'error', message: 'No job was selected. Please open this form from a job post.' });
+      return;
+    }
+    setJobLoad({ status: 'loading' });
+    const result = await getJob(jobId);
+    if (result.success) {
+      setData((d) => ({ ...d, jobInfo: result.data }));
+      setJobLoad({ status: 'ready' });
+    } else {
+      setJobLoad({ status: 'error', message: result.message ?? 'We could not load this job. Please try again.' });
+    }
+  }, []);
+
+  // On first load: restore a saved draft from a "finish later" link, or load the job.
+  useEffect(() => {
+    const { resumeToken } = readUrlParams();
+    if (!resumeToken || !BACKEND_CONNECTED) {
+      void loadJob();
+      return;
+    }
+    void (async () => {
+      const result = await resumeDraft(resumeToken);
+      clearResumeParam();
+      if (!result.success) {
+        showToast({ tone: 'error', message: result.message ?? 'This link could not be opened.' });
+        void loadJob();
+        return;
+      }
+      const draft = result.data;
+      setData({ ...INITIAL_FORM_DATA, ...draft.data });
+      setApplicationId(draft.applicationId);
+      setJobLoad({ status: 'ready' });
+      if (draft.step >= DATA_SECTIONS.length) {
+        setStep(DATA_SECTIONS.length - 1);
+        setView('review');
+      } else {
+        setStep(Math.max(0, draft.step));
+      }
+      showToast({ message: 'Welcome back. Your saved application has been restored.' });
+    })();
+  }, [loadJob, showToast]);
+
+  /** Saves the current step. Returns the application id, or null if the save failed (errors already shown). */
+  const persist = async (stepIndex: number, reopenAt: number, partial = false): Promise<string | null> => {
+    if (!BACKEND_CONNECTED) return 'local'; // no backend yet: nothing to save
+    const result = await saveStep(applicationId, STEP_KEYS[stepIndex], toDraftData(data), reopenAt, { partial });
+    if (result.success) {
+      setApplicationId(result.data.applicationId);
+      return result.data.applicationId;
+    }
+    if (result.errors && Object.keys(result.errors).length > 0) {
+      setErrors(result.errors);
+    } else {
+      showToast({ tone: 'error', message: result.message ?? 'Your progress could not be saved. Please try again.' });
+    }
+    return null;
+  };
 
   const completedCount = useCallback(() => {
     // Job Information is read-only, so it always counts as done.
     let count = 1;
     if (Object.keys(validateStep1(data.personal)).length === 0) count++;
-    if (data.documents.resume.file) count++;
+    if (data.documents.resume.fileId) count++;
     if (!isEmpty(data.skills.keySkills)) count++;
     if (
       !isEmpty(data.additional.interest) &&
@@ -140,10 +239,16 @@ export default function App() {
     });
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     const nextErrors = sectionErrors(step, data);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
+
+    // Save this step on the server before moving on. Server errors show under the matching fields.
+    setSaving(true);
+    const saved = await persist(step, step + 1);
+    setSaving(false);
+    if (!saved) return;
 
     if (step < DATA_SECTIONS.length - 1) {
       setStep((s) => s + 1);
@@ -188,17 +293,52 @@ export default function App() {
     setErrors({});
   };
 
-  const handleSubmit = () => {
-    if (REQUIRE_FIELDS && !reviewSchema.safeParse({ accuracyConfirmed: data.accuracyConfirmed }).success) return;
+  const handleSubmit = async () => {
+    if (REQUIRE_FIELDS && !reviewSchema.safeParse({ accuracyConfirmed: data.accuracyConfirmed }).success) {
+      setErrors({ accuracyConfirmed: 'Please confirm that your information is accurate.' });
+      return;
+    }
+    if (!BACKEND_CONNECTED) {
+      // No backend yet: just show the thank-you page (no email is sent, so no email line).
+      setReceipt({ reference: '', email: '', submittedAt: new Date() });
+      setView('success');
+      return;
+    }
+    setSubmitting(true);
+    // Steps reached through the step bar may not have been saved yet, so save everything first.
+    const id = await persist(DATA_SECTIONS.length - 1, REVIEW_INDEX, true);
+    const result = id ? await submit(id, { accuracyConfirmed: data.accuracyConfirmed, website_url_confirm: honeypot }) : null;
+    setSubmitting(false);
+    if (!result) return;
+    if (!result.success) {
+      if (result.errors) setErrors(result.errors);
+      else showToast({ tone: 'error', message: result.message ?? 'Your application could not be submitted. Please try again.' });
+      return;
+    }
+    setReceipt({ ...result.data, submittedAt: new Date() });
     setView('success');
     showToast({ message: 'Application submitted. Thank you for applying!' });
+  };
+
+  /** "Save and finish later": saves without the required-field checks, then emails a link. */
+  const handleSendResumeLink = async (email: string): Promise<SendResult> => {
+    const reopenAt = view === 'review' ? REVIEW_INDEX : step;
+    const id = await persist(view === 'review' ? DATA_SECTIONS.length - 1 : step, reopenAt, true);
+    if (!id) return { error: 'Your progress could not be saved. Please try again.' };
+    const result = await requestResumeLink(id, email);
+    if (!result.success) return { error: result.message ?? 'The email could not be sent. Please try again.' };
+    showToast({ message: `We've emailed you a link to finish your application.` });
+    return {};
   };
 
   const handleRestart = () => {
     setView('form');
     setStep(0);
-    setData(INITIAL_FORM_DATA);
+    setData((d) => ({ ...INITIAL_FORM_DATA, jobInfo: d.jobInfo }));
     setErrors({});
+    setApplicationId(null);
+    setHoneypot('');
+    setReceipt(null);
   };
 
   const isLastSection = step === DATA_SECTIONS.length - 1;
@@ -218,8 +358,14 @@ export default function App() {
             onEdit={handleEdit}
             onSubmit={handleSubmit}
             accuracyConfirmed={data.accuracyConfirmed}
-            onAccuracyChange={(v) => updateField('accuracyConfirmed', v)}
-            consentErrors={[]}
+            onAccuracyChange={(v) => {
+              updateField('accuracyConfirmed', v);
+              if (v) setErrors(({ accuracyConfirmed: _ok, ...rest }) => rest);
+            }}
+            consentErrors={errors.accuracyConfirmed ? [errors.accuracyConfirmed] : []}
+            honeypot={honeypot}
+            onHoneypotChange={setHoneypot}
+            submitting={submitting}
           />
         </div>
       </div>
@@ -232,7 +378,12 @@ export default function App() {
     return (
       <>
         <AppHeader title="Inovix ATS" />
-        <SuccessScreen onHome={handleRestart} />
+        <SuccessScreen
+          onHome={handleRestart}
+          reference={receipt?.reference ?? ''}
+          email={receipt?.email ?? ''}
+          submittedAt={receipt?.submittedAt ?? new Date()}
+        />
         <AppFooter />
       </>
     );
@@ -242,7 +393,7 @@ export default function App() {
     switch (step) {
       case 0:
         return (
-          <JobInfoSection job={data.jobInfo} />
+          <JobInfoSection job={data.jobInfo} load={jobLoad} onRetry={() => void loadJob()} />
         );
       case 1:
         return (
@@ -258,7 +409,11 @@ export default function App() {
           <>
             <ResumeUploadSection
               documents={data.documents}
-              onDocumentsChange={(d) => updateField('documents', d)}
+              onDocumentsChange={(d) => {
+                updateField('documents', d);
+                if (d.resume.fileId && errors.resume) setErrors(({ resume: _ok, ...rest }) => rest);
+              }}
+              errors={errors}
             />
             <WorkExperienceSection
               value={data.workExperience}
@@ -319,16 +474,37 @@ export default function App() {
         <progress className="progress-bar step-progress" value={percent} max={100} aria-label="Application progress" />
         <div className="form-section">{Section}</div>
         <div className="btn-action-group" onMouseDown={keepFieldFocus}>
+          {BACKEND_CONNECTED && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-save-later"
+              onClick={() => setSaveLaterOpen(true)}
+              disabled={saving || jobLoad.status !== 'ready'}
+            >
+              Save and finish later
+            </button>
+          )}
           <button type="button" className="btn btn-ghost" onClick={handleBack} disabled={isFirst}>
             {isFirst ? 'Cancel' : 'Back'}
           </button>
-          <button type="button" className="btn btn-primary" onClick={handleNext}>
-            {isLastSection ? 'Review Application' : 'Next'}
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => void handleNext()}
+            disabled={saving || (jobLoad.status !== 'ready' && jobLoad.status !== 'offline')}
+          >
+            {saving ? 'Saving…' : isLastSection ? 'Review Application' : 'Next'}
           </button>
         </div>
       </div>
     </div>
     <AppFooter />
+    <SaveForLaterDialog
+      open={saveLaterOpen}
+      defaultEmail={data.personal.email}
+      onClose={() => setSaveLaterOpen(false)}
+      onSend={handleSendResumeLink}
+    />
     </>
   );
 }

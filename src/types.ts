@@ -1,5 +1,3 @@
-import { DEMO_JOB } from './data/demoJob';
-
 export type EmploymentType = 'Full-time' | 'Part-time' | 'Contract';
 export type YesNo = 'Yes' | 'No';
 
@@ -85,7 +83,10 @@ export interface JobInfo {
 }
 
 export interface UploadedFile {
+  /** The browser's File while it is on this page; null after a draft is restored. */
   file: File | null;
+  /** Id the server gave the uploaded file. Empty until the upload has finished. */
+  fileId: string;
   name: string;
   size: number;
 }
@@ -111,6 +112,7 @@ export interface FormData {
 
 export const EMPTY_UPLOADED_FILE: UploadedFile = {
   file: null,
+  fileId: '',
   name: '',
   size: 0,
 };
@@ -144,6 +146,18 @@ export const EMPTY_SKILLS: SkillsInfo = {
   languages: '',
 };
 
+/** Placeholder until the job has loaded from the server. */
+export const EMPTY_JOB_INFO: JobInfo = {
+  jobId: '',
+  companyName: '',
+  jobTitle: '',
+  department: '',
+  jobLocation: '',
+  employmentType: 'Full-time',
+  jobDescription: '',
+  logoUrl: null,
+};
+
 export const EMPTY_ADDITIONAL: AdditionalQuestions = {
   interest: '',
   yearsExperience: '',
@@ -164,7 +178,7 @@ export const EMPTY_EEO: EEOInfo = {
 };
 
 export const INITIAL_FORM_DATA: FormData = {
-  jobInfo: { ...DEMO_JOB },
+  jobInfo: { ...EMPTY_JOB_INFO },
   personal: { ...EMPTY_PERSONAL },
   workExperience: [],
   education: [],

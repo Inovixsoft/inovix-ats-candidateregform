@@ -10,6 +10,10 @@ interface ReviewSectionProps {
   accuracyConfirmed: boolean;
   onAccuracyChange: (checked: boolean) => void;
   consentErrors: string[];
+  /** Spam-trap value; real people never see the field. */
+  honeypot: string;
+  onHoneypotChange: (value: string) => void;
+  submitting: boolean;
 }
 
 const blank = (v: string) => (!v ? '—' : v);
@@ -21,6 +25,9 @@ export function ReviewSection({
   accuracyConfirmed,
   onAccuracyChange,
   consentErrors,
+  honeypot,
+  onHoneypotChange,
+  submitting,
 }: ReviewSectionProps) {
   const { jobInfo, personal, workExperience, education, skills, additional, documents, eeo } = data;
   const phone = [personal.phoneCountryCode, personal.phone].filter(Boolean).join(' ');
@@ -252,6 +259,20 @@ export function ReviewSection({
           {REQUIRE_FIELDS && <span className="field-required"> *</span>}
         </label>
       </div>
+      {/* Spam trap: hidden from people and the keyboard. Bots that fill every field give themselves away. */}
+      <div className="hp-field" aria-hidden="true">
+        <label htmlFor="website_url_confirm">Leave this field empty</label>
+        <input
+          type="text"
+          id="website_url_confirm"
+          name="website_url_confirm"
+          tabIndex={-1}
+          autoComplete="off"
+          value={honeypot}
+          onChange={(e) => onHoneypotChange(e.target.value)}
+        />
+      </div>
+
       {consentErrors.length > 0 && (
         <p className="alert" role="alert">
           <CircleAlert className="icon-sm" aria-hidden="true" />
@@ -263,8 +284,8 @@ export function ReviewSection({
         <button type="button" className="btn btn-ghost" onClick={onEdit}>
           Back to Edit
         </button>
-        <button type="button" className="btn btn-primary" onClick={onSubmit} disabled={REQUIRE_FIELDS && !accuracyConfirmed}>
-          Submit Application
+        <button type="button" className="btn btn-primary" onClick={onSubmit} disabled={submitting || (REQUIRE_FIELDS && !accuracyConfirmed)}>
+          {submitting ? 'Submitting…' : 'Submit Application'}
         </button>
       </div>
     </section>
