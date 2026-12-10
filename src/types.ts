@@ -201,6 +201,8 @@ export interface FormData {
   documents: Documents;
   /** Optional typed cover letter, as well as or instead of an uploaded one. */
   coverLetterText: string;
+  /** Optional short professional summary, in the applicant's own words. */
+  professionalSummary: string;
   /** The one consent on Review: "the information I gave is accurate". */
   accuracyConfirmed: boolean;
 }
@@ -322,6 +324,7 @@ export const INITIAL_FORM_DATA: FormData = {
   eeo: { ...EMPTY_EEO },
   documents: { ...EMPTY_DOCUMENTS },
   coverLetterText: '',
+  professionalSummary: '',
   accuracyConfirmed: false,
 };
 

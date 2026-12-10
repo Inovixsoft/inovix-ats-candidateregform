@@ -91,6 +91,11 @@ export function ReviewSection({
         <h3 className="review-title">
           Work Experience <span className="badge">{workExperience.length}</span>
         </h3>
+        <div className="review-grid">
+          <Item label="Professional summary" full>
+            {blank(data.professionalSummary)}
+          </Item>
+        </div>
         {workExperience.length === 0 ? (
           <p className="review-empty">No work experience added.</p>
         ) : (

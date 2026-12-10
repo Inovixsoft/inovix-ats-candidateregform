@@ -449,6 +449,8 @@ export default function App() {
             <WorkExperienceSection
               value={data.workExperience}
               onChange={(v) => updateField('workExperience', v)}
+              summary={data.professionalSummary}
+              onSummaryChange={(text) => updateField('professionalSummary', text)}
             />
             <PrivacyConsent
               checked={data.personal.privacyConsent}

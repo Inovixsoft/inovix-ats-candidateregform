@@ -14,6 +14,9 @@ import {
 interface WorkExperienceSectionProps {
   value: WorkExperience[];
   onChange: (value: WorkExperience[]) => void;
+  /** Optional professional summary, shown above the job entries. */
+  summary: string;
+  onSummaryChange: (text: string) => void;
 }
 
 function newEntry(): WorkExperience {
@@ -154,6 +157,8 @@ function Entry({
 export function WorkExperienceSection({
   value,
   onChange,
+  summary,
+  onSummaryChange,
 }: WorkExperienceSectionProps) {
   const addEntry = () => {
     const entry = newEntry();
@@ -175,6 +180,21 @@ export function WorkExperienceSection({
         <p className="section-subtitle">
           Add your current and previous positions. You can add multiple entries.
         </p>
+      </div>
+
+      <div className="form-grid full">
+        <Field
+          id="professional-summary"
+          label="Professional summary"
+          hint="Optional. A few lines about your experience, strengths and what you are looking for."
+        >
+          <TextArea
+            id="professional-summary"
+            value={summary}
+            onChange={(e) => onSummaryChange(e.target.value)}
+            maxLength={2000}
+          />
+        </Field>
       </div>
 
       {value.length === 0 ? (

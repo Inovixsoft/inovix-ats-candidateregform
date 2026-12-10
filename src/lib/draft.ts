@@ -58,6 +58,7 @@ export function mergeDraft(saved: Partial<FormData> | null | undefined): FormDat
     eeo: section(INITIAL_FORM_DATA.eeo, d.eeo),
     documents: section(INITIAL_FORM_DATA.documents, d.documents),
     coverLetterText: typeof d.coverLetterText === 'string' ? d.coverLetterText : '',
+    professionalSummary: typeof d.professionalSummary === 'string' ? d.professionalSummary : '',
     accuracyConfirmed: d.accuracyConfirmed === true,
   };
 }
