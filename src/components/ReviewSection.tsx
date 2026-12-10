@@ -4,6 +4,7 @@ import { CircleAlert } from 'lucide-react';
 import { formatFileSize } from './ui';
 import { REQUIRE_FIELDS } from '../config';
 import { maskId } from '../lib/region';
+import { isBlankEducation, isBlankExperience } from '../lib/api';
 
 interface ReviewSectionProps {
   data: FormData;
@@ -21,6 +22,9 @@ interface ReviewSectionProps {
 }
 
 const blank = (v: string) => (!v ? '—' : v);
+/** "Other: what they typed" when an "Other" style choice was picked and filled in. */
+const withOther = (choice: string, typed: string | undefined) =>
+  typed && typed.trim() ? `${choice}: ${typed.trim()}` : choice;
 const join = (parts: string[], sep = ', ') => parts.filter(Boolean).join(sep);
 
 function Item({ label, children, full }: { label: string; children: ReactNode; full?: boolean }) {
@@ -44,7 +48,10 @@ export function ReviewSection({
   onHoneypotChange,
   submitting,
 }: ReviewSectionProps) {
-  const { jobInfo, personal, workExperience, education, skills, additional, identity, documents, eeo } = data;
+  const { jobInfo, personal, skills, additional, identity, documents, eeo } = data;
+  // Leave out the empty entry shown by default if nothing was typed in it.
+  const workExperience = data.workExperience.filter((e) => !isBlankExperience(e));
+  const education = data.education.filter((e) => !isBlankEducation(e));
   const phone = join([personal.phoneCountryCode, personal.phone], ' ');
   const month = (v: string) => {
     if (!v) return '—';
@@ -97,7 +104,9 @@ export function ReviewSection({
           </Item>
         </div>
         {workExperience.length === 0 ? (
-          <p className="review-empty">No work experience added.</p>
+          <p className="review-empty">
+            {data.noWorkExperience ? 'Fresher, no work experience yet.' : 'No work experience added.'}
+          </p>
         ) : (
           <div className="review-grid full">
             {workExperience.map((exp: WorkExperience, i: number) => (
@@ -127,7 +136,7 @@ export function ReviewSection({
             {education.map((edu: Education) => (
               <div key={edu.id} className="review-item full">
                 <span className="label">
-                  {join([edu.level, join([edu.degree, edu.fieldOfStudy], ' in ')], ' • ') || '—'}
+                  {join([edu.level && withOther(edu.level, edu.levelOther), join([edu.degree, edu.fieldOfStudy], ' in ')], ' • ') || '—'}
                 </span>
                 <span className="value">
                   {join([edu.schoolName, edu.university, edu.location]) || '—'} • {month(edu.fromDate)} to{' '}
@@ -181,7 +190,11 @@ export function ReviewSection({
           </Item>
           <Item label="LinkedIn">{blank(personal.linkedIn)}</Item>
           <Item label="GitHub / Portfolio / Website">{blank(personal.website)}</Item>
-          <Item label="How did you hear about us">{blank(personal.howDidYouHear)}</Item>
+          <Item label="How did you hear about us">
+            {personal.howDidYouHear === 'Other' && personal.howDidYouHearOther.trim()
+              ? `Other: ${personal.howDidYouHearOther.trim()}`
+              : blank(personal.howDidYouHear)}
+          </Item>
         </div>
       </div>
 
@@ -228,7 +241,7 @@ export function ReviewSection({
             {identity.familyMembers.length === 0
               ? '—'
               : identity.familyMembers
-                  .map((m) => join([m.name, m.relationship && `(${m.relationship})`, m.occupation], ' ') || 'Not filled in')
+                  .map((m) => join([m.name, m.relationship && `(${withOther(m.relationship, m.relationshipOther)})`, m.occupation], ' ') || 'Not filled in')
                   .join('; ')}
           </Item>
         </div>
@@ -239,11 +252,11 @@ export function ReviewSection({
           Equal Employment Opportunity <span className="badge badge-neutral">Voluntary</span>
         </h3>
         <div className="review-grid">
-          <Item label="Gender">{blank(eeo.gender)}</Item>
-          <Item label="Sexual orientation">{blank(eeo.sexualOrientation)}</Item>
+          <Item label="Gender">{blank(eeo.gender && withOther(eeo.gender, eeo.genderOther))}</Item>
+          <Item label="Sexual orientation">{blank(eeo.sexualOrientation && withOther(eeo.sexualOrientation, eeo.sexualOrientationOther))}</Item>
           {india ? (
             <>
-              <Item label="Religion">{blank(eeo.religion)}</Item>
+              <Item label="Religion">{blank(eeo.religion && withOther(eeo.religion, eeo.religionOther))}</Item>
               <Item label="Community / category">{blank(eeo.community)}</Item>
               <Item label="Caste">{blank(eeo.caste)}</Item>
               <Item label="Ex-serviceman">{blank(eeo.exServiceman)}</Item>

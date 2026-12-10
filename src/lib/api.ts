@@ -20,7 +20,7 @@
  *   GET  /drafts/:token                       -> { applicationId, step, data }
  */
 import { API_BASE_URL } from '../config';
-import type { FormData as ApplicationData, JobInfo, UploadedFile } from '../types';
+import type { Education, FormData as ApplicationData, JobInfo, UploadedFile, WorkExperience } from '../types';
 
 /* ---------- shared types ---------- */
 
@@ -74,11 +74,29 @@ export function checkUploadFile(file: File): string | undefined {
   return undefined;
 }
 
+/** True when nothing has been typed in a work experience entry. */
+export function isBlankExperience(e: WorkExperience): boolean {
+  return [e.companyName, e.jobTitle, e.location, e.startDate, e.endDate, e.roleDescription].every(
+    (v) => !v || !String(v).trim(),
+  );
+}
+
+/** True when nothing has been typed in an education entry. */
+export function isBlankEducation(e: Education): boolean {
+  return [
+    e.schoolName, e.degree, e.fieldOfStudy, e.fromDate, e.toDate,
+    e.level, e.university, e.location, e.gradeType, e.grade,
+  ].every((v) => !v || !String(v).trim());
+}
+
 /** Strips File objects so the data can be sent as JSON or stored. */
 export function toDraftData(data: ApplicationData): DraftData {
   const strip = (f: UploadedFile): UploadedFile => ({ ...f, file: null });
   return {
     ...data,
+    // The empty entry shown by default is not sent until something is typed in it.
+    workExperience: data.workExperience.filter((e) => !isBlankExperience(e)),
+    education: data.education.filter((e) => !isBlankEducation(e)),
     documents: {
       resume: strip(data.documents.resume),
       coverLetter: strip(data.documents.coverLetter),

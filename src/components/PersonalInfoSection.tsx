@@ -201,9 +201,26 @@ export function PersonalInfoSection({ value, onChange, onFieldBlur, errors }: Pe
         <Field id="website" label="GitHub / Portfolio / Website" hint="Optional">
           <Input {...text('website', 'website')} type="url" autoComplete="url" />
         </Field>
-        <Field id="how-did-you-hear" label="How did you hear about us?">
-          <Select {...select('howDidYouHear', 'how-did-you-hear', HOW_DID_YOU_HEAR_OPTIONS)} />
-        </Field>
+        <div className="field-stack">
+          <Field id="how-did-you-hear" label="How did you hear about us?">
+            <Select
+              {...select('howDidYouHear', 'how-did-you-hear', HOW_DID_YOU_HEAR_OPTIONS)}
+              onChange={(e) =>
+                onChange({
+                  ...value,
+                  howDidYouHear: e.target.value,
+                  // The typed source only belongs to "Other".
+                  howDidYouHearOther: e.target.value === 'Other' ? value.howDidYouHearOther : '',
+                })
+              }
+            />
+          </Field>
+          {value.howDidYouHear === 'Other' && (
+            <Field id="how-did-you-hear-other" label="Please tell us where" hint="e.g. Newspaper, a friend, a college placement cell">
+              <Input {...text('howDidYouHearOther', 'how-did-you-hear-other')} maxLength={100} />
+            </Field>
+          )}
+        </div>
       </div>
     </section>
   );

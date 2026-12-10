@@ -10,6 +10,8 @@ import {
   RELIGION_OPTIONS,
   COMMUNITY_OPTIONS,
   EX_SERVICEMAN_OPTIONS,
+  OTHER,
+  SELF_DESCRIBE,
 } from '../types';
 
 interface EEOSectionProps {
@@ -32,6 +34,40 @@ export function EEOSection({ value, onChange, india }: EEOSectionProps) {
     </Field>
   );
 
+  /** A list with an "Other" style choice: picking it shows a text box for the applicant's own words. */
+  const selectWithOther = (
+    key: 'gender' | 'religion' | 'sexualOrientation',
+    otherKey: 'genderOther' | 'religionOther' | 'sexualOrientationOther',
+    otherChoice: string,
+    id: string,
+    label: string,
+    otherLabel: string,
+    list: string[],
+  ) => (
+    // The text box sits under its own list, in the same cell, so no other field moves.
+    <div className="field-stack">
+      <Field id={id} label={label} hint="Optional">
+        <Select
+          id={id}
+          value={value[key]}
+          onChange={(e) =>
+            onChange({
+              ...value,
+              [key]: e.target.value,
+              [otherKey]: e.target.value === otherChoice ? value[otherKey] : '',
+            })
+          }
+          options={options(list)}
+        />
+      </Field>
+      {value[key] === otherChoice && (
+        <Field id={`${id}-other`} label={otherLabel} hint="Optional">
+          <Input id={`${id}-other`} value={value[otherKey]} onChange={fromInput(otherKey)} maxLength={100} />
+        </Field>
+      )}
+    </div>
+  );
+
   return (
     <section className="form-section">
       <div className="section-header">
@@ -45,12 +81,28 @@ export function EEOSection({ value, onChange, india }: EEOSectionProps) {
       </div>
 
       <div className="form-grid">
-        {select('gender', 'eeo-gender', 'Gender', GENDER_OPTIONS)}
-        {select('sexualOrientation', 'eeo-orientation', 'Sexual orientation', SEXUAL_ORIENTATION_OPTIONS)}
+        {selectWithOther('gender', 'genderOther', OTHER, 'eeo-gender', 'Gender', 'Please describe your gender', GENDER_OPTIONS)}
+        {selectWithOther(
+          'sexualOrientation',
+          'sexualOrientationOther',
+          SELF_DESCRIBE,
+          'eeo-orientation',
+          'Sexual orientation',
+          'Please describe',
+          SEXUAL_ORIENTATION_OPTIONS,
+        )}
 
         {india ? (
           <>
-            {select('religion', 'eeo-religion', 'Religion', RELIGION_OPTIONS)}
+            {selectWithOther(
+              'religion',
+              'religionOther',
+              OTHER,
+              'eeo-religion',
+              'Religion',
+              'Please specify your religion',
+              RELIGION_OPTIONS,
+            )}
             {select('community', 'eeo-community', 'Community / category', COMMUNITY_OPTIONS)}
             <Field id="eeo-caste" label="Caste" hint="Optional">
               <Input id="eeo-caste" value={value.caste} onChange={fromInput('caste')} maxLength={100} />

@@ -1,14 +1,18 @@
+import { useEffect } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import {
   Field,
   Input,
   Select,
 } from './ui';
-import { Education, EDUCATION_LEVELS, GRADE_TYPES } from '../types';
+import { Education, EDUCATION_LEVELS, GRADE_TYPES, OTHER } from '../types';
 
 interface EducationSectionProps {
   value: Education[];
   onChange: (value: Education[]) => void;
+  /** The applicant removed the entry shown by default, so don't add it back. */
+  removedAll: boolean;
+  onRemovedAllChange: (removed: boolean) => void;
 }
 
 function newEntry(): Education {
@@ -20,6 +24,7 @@ function newEntry(): Education {
     fromDate: '',
     toDate: '',
     level: '',
+    levelOther: '',
     university: '',
     location: '',
     gradeType: '',
@@ -63,14 +68,31 @@ function Entry({
         </button>
       </div>
       <div className="entry-grid">
-        <Field id={`${errPrefix}-level`} label="Education level">
-          <Select
-            id={`${errPrefix}-level`}
-            value={entry.level}
-            onChange={handleChange('level')}
-            options={EDUCATION_LEVELS.map((l) => ({ value: l, label: l }))}
-          />
-        </Field>
+        <div className="field-stack">
+          <Field id={`${errPrefix}-level`} label="Education level">
+            <Select
+              id={`${errPrefix}-level`}
+              value={entry.level}
+              onChange={(e) =>
+                onEntryChange(entry.id, {
+                  level: e.target.value,
+                  levelOther: e.target.value === OTHER ? entry.levelOther : '',
+                })
+              }
+              options={EDUCATION_LEVELS.map((l) => ({ value: l, label: l }))}
+            />
+          </Field>
+          {entry.level === OTHER && (
+            <Field id={`${errPrefix}-level-other`} label="Please specify the level" hint="e.g. ITI, Certificate course">
+              <Input
+                id={`${errPrefix}-level-other`}
+                value={entry.levelOther}
+                onChange={handleChange('levelOther')}
+                maxLength={100}
+              />
+            </Field>
+          )}
+        </div>
         <Field id={`${errPrefix}-degree`} label="Degree / qualification" hint="e.g. B.Tech, Class 12 (ISC) Science">
           <Input id={`${errPrefix}-degree`} value={entry.degree} onChange={handleChange('degree')} maxLength={150} />
         </Field>
@@ -124,14 +146,25 @@ function Entry({
 export function EducationSection({
   value,
   onChange,
+  removedAll,
+  onRemovedAllChange,
 }: EducationSectionProps) {
+  // Show one empty entry by default, unless the applicant removed it.
+  const needsFirstEntry = !removedAll && value.length === 0;
+  useEffect(() => {
+    if (needsFirstEntry) onChange([newEntry()]);
+  }, [needsFirstEntry, onChange]);
+
   const addEntry = () => {
     const entry = newEntry();
     onChange([...value, entry]);
+    if (removedAll) onRemovedAllChange(false);
   };
 
   const removeEntry = (id: string) => {
-    onChange(value.filter((e) => e.id !== id));
+    const rest = value.filter((e) => e.id !== id);
+    onChange(rest);
+    if (rest.length === 0) onRemovedAllChange(true);
   };
 
   const handleEntryChange = (id: string, patch: Partial<Education>) => {
@@ -149,7 +182,7 @@ export function EducationSection({
 
       {value.length === 0 ? (
         <p className="empty-state">
-          No education entries added yet. Click "Add Education" to begin.
+          No education added. You can continue, or click "Add Education" to add one.
         </p>
       ) : (
         <div>

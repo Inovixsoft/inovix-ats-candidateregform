@@ -189,6 +189,7 @@ export const step1Schema = z.object({
   linkedinUrl: linkedinField,
   websiteUrl: websiteField,
   howDidYouHear: optional(z.string().trim().max(100)),
+  howDidYouHearOther: optional(z.string().trim().max(100)),
 });
 
 /* ---------- Identity, documents & family (all optional, format only) ---------- */

@@ -43,6 +43,7 @@ function toStep1Input(p: PersonalInfo): Step1Input {
     linkedinUrl: p.linkedIn,
     websiteUrl: p.website,
     howDidYouHear: p.howDidYouHear,
+    howDidYouHearOther: p.howDidYouHear === 'Other' ? p.howDidYouHearOther : '',
   };
 }
 

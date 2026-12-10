@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import {
   FormData,
   INITIAL_FORM_DATA,
@@ -150,6 +150,18 @@ export default function App() {
   const [honeypot, setHoneypot] = useState('');
   const [saveLaterOpen, setSaveLaterOpen] = useState(false);
   const [receipt, setReceipt] = useState<(SubmitReceipt & { submittedAt: Date }) | null>(null);
+
+  // Go back to the top of the page whenever a new step or page is shown (Next, Back, step bar, Review).
+  // Not on first load, so a page opened mid-way isn't moved.
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+  }, [step, view]);
 
   const loadJob = useCallback(async () => {
     if (!BACKEND_CONNECTED) {
@@ -451,6 +463,8 @@ export default function App() {
               onChange={(v) => updateField('workExperience', v)}
               summary={data.professionalSummary}
               onSummaryChange={(text) => updateField('professionalSummary', text)}
+              noExperience={data.noWorkExperience}
+              onNoExperienceChange={(none) => updateField('noWorkExperience', none)}
             />
             <PrivacyConsent
               checked={data.personal.privacyConsent}
@@ -468,6 +482,8 @@ export default function App() {
             <EducationSection
               value={data.education}
               onChange={(v) => updateField('education', v)}
+              removedAll={data.noEducation}
+              onRemovedAllChange={(none) => updateField('noEducation', none)}
             />
             <SkillsSection
               value={data.skills}

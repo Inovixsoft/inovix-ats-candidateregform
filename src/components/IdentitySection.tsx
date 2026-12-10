@@ -6,6 +6,7 @@ import {
   IdentityInfo,
   MARITAL_STATUS_OPTIONS,
   RELATIONSHIP_OPTIONS,
+  OTHER,
 } from '../types';
 
 type TextKey = Exclude<keyof IdentityInfo, 'familyMembers'>;
@@ -23,7 +24,7 @@ const MAX_FAMILY_MEMBERS = 10;
 const options = (list: string[]) => list.map((v) => ({ value: v, label: v }));
 
 function newMember(): FamilyMember {
-  return { id: crypto.randomUUID(), name: '', relationship: '', dateOfBirth: '', occupation: '' };
+  return { id: crypto.randomUUID(), name: '', relationship: '', relationshipOther: '', dateOfBirth: '', occupation: '' };
 }
 
 function MemberEntry({
@@ -58,14 +59,31 @@ function MemberEntry({
         <Field id={`${prefix}-name`} label="Name">
           <Input id={`${prefix}-name`} value={member.name} onChange={set('name')} maxLength={100} />
         </Field>
-        <Field id={`${prefix}-relationship`} label="Relationship">
-          <Select
-            id={`${prefix}-relationship`}
-            value={member.relationship}
-            onChange={set('relationship')}
-            options={options(RELATIONSHIP_OPTIONS)}
-          />
-        </Field>
+        <div className="field-stack">
+          <Field id={`${prefix}-relationship`} label="Relationship">
+            <Select
+              id={`${prefix}-relationship`}
+              value={member.relationship}
+              onChange={(e) =>
+                onMemberChange(member.id, {
+                  relationship: e.target.value,
+                  relationshipOther: e.target.value === OTHER ? member.relationshipOther : '',
+                })
+              }
+              options={options(RELATIONSHIP_OPTIONS)}
+            />
+          </Field>
+          {member.relationship === OTHER && (
+            <Field id={`${prefix}-relationship-other`} label="Please specify the relationship" hint="e.g. Grandmother, Uncle">
+              <Input
+                id={`${prefix}-relationship-other`}
+                value={member.relationshipOther}
+                onChange={set('relationshipOther')}
+                maxLength={100}
+              />
+            </Field>
+          )}
+        </div>
         <Field id={`${prefix}-dob`} label="Date of birth" hint="Optional">
           <Input id={`${prefix}-dob`} type="date" value={member.dateOfBirth} onChange={set('dateOfBirth')} />
         </Field>

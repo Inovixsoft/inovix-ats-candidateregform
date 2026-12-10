@@ -23,6 +23,7 @@ const EMPTY_EDUCATION: Omit<Education, 'id'> = {
   fromDate: '',
   toDate: '',
   level: '',
+  levelOther: '',
   university: '',
   location: '',
   gradeType: '',
@@ -32,6 +33,7 @@ const EMPTY_EDUCATION: Omit<Education, 'id'> = {
 const EMPTY_FAMILY_MEMBER: Omit<FamilyMember, 'id'> = {
   name: '',
   relationship: '',
+  relationshipOther: '',
   dateOfBirth: '',
   occupation: '',
 };
@@ -59,6 +61,8 @@ export function mergeDraft(saved: Partial<FormData> | null | undefined): FormDat
     documents: section(INITIAL_FORM_DATA.documents, d.documents),
     coverLetterText: typeof d.coverLetterText === 'string' ? d.coverLetterText : '',
     professionalSummary: typeof d.professionalSummary === 'string' ? d.professionalSummary : '',
+    noWorkExperience: d.noWorkExperience === true,
+    noEducation: d.noEducation === true,
     accuracyConfirmed: d.accuracyConfirmed === true,
   };
 }

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import {
   Field,
@@ -17,6 +18,9 @@ interface WorkExperienceSectionProps {
   /** Optional professional summary, shown above the job entries. */
   summary: string;
   onSummaryChange: (text: string) => void;
+  /** The applicant has no work experience yet (a fresher). */
+  noExperience: boolean;
+  onNoExperienceChange: (none: boolean) => void;
 }
 
 function newEntry(): WorkExperience {
@@ -159,14 +163,30 @@ export function WorkExperienceSection({
   onChange,
   summary,
   onSummaryChange,
+  noExperience,
+  onNoExperienceChange,
 }: WorkExperienceSectionProps) {
+  // Show one empty entry by default, unless the applicant said they have no experience.
+  const needsFirstEntry = !noExperience && value.length === 0;
+  useEffect(() => {
+    if (needsFirstEntry) onChange([newEntry()]);
+  }, [needsFirstEntry, onChange]);
+
   const addEntry = () => {
     const entry = newEntry();
     onChange([...value, entry]);
   };
 
   const removeEntry = (id: string) => {
-    onChange(value.filter((e) => e.id !== id));
+    const rest = value.filter((e) => e.id !== id);
+    onChange(rest);
+    // Closing the last entry means "no work experience".
+    if (rest.length === 0) onNoExperienceChange(true);
+  };
+
+  const setNoExperience = (none: boolean) => {
+    onNoExperienceChange(none);
+    if (none) onChange([]);
   };
 
   const handleEntryChange = (id: string, patch: Partial<WorkExperience>) => {
@@ -197,32 +217,50 @@ export function WorkExperienceSection({
         </Field>
       </div>
 
-      {value.length === 0 ? (
+      <div className="form-grid full">
+        <Field id="no-work-experience" label="No work experience yet?">
+          <label className="switch-row">
+            <input
+              id="no-work-experience"
+              type="checkbox"
+              role="switch"
+              className="switch"
+              checked={noExperience}
+              onChange={(e) => setNoExperience(e.target.checked)}
+            />
+            <span>I'm a fresher and have no work experience</span>
+          </label>
+        </Field>
+      </div>
+
+      {noExperience ? (
         <p className="empty-state">
-          No experience entries added yet. Click "Add Experience" to begin.
+          No problem. You can skip this part and continue. Turn the switch off to add experience.
         </p>
       ) : (
-        <div>
-          {value.map((entry, index) => (
-            <Entry
-              key={entry.id}
-              entry={entry}
-              index={index}
-              onEntryChange={handleEntryChange}
-              onRemove={removeEntry}
-            />
-          ))}
-        </div>
-      )}
+        <>
+          <div>
+            {value.map((entry, index) => (
+              <Entry
+                key={entry.id}
+                entry={entry}
+                index={index}
+                onEntryChange={handleEntryChange}
+                onRemove={removeEntry}
+              />
+            ))}
+          </div>
 
-      <button
-        type="button"
-        className="btn-add-section"
-        onClick={addEntry}
-      >
-        <Plus className="icon-sm" aria-hidden="true" />
-        Add Another Experience
-      </button>
+          <button
+            type="button"
+            className="btn-add-section"
+            onClick={addEntry}
+          >
+            <Plus className="icon-sm" aria-hidden="true" />
+            Add Another Experience
+          </button>
+        </>
+      )}
     </section>
   );
 }

@@ -36,6 +36,8 @@ export interface PersonalInfo {
   /** GitHub, portfolio or personal website. */
   website: string;
   howDidYouHear: string;
+  /** Typed source when "How did you hear about us?" is "Other". */
+  howDidYouHearOther: string;
   /**
    * Privacy policy plus data processing. Kept here so saved drafts keep their
    * shape, but it is ticked on the Resume & Experience step (the first step
@@ -67,6 +69,8 @@ export interface Education {
   toDate: string;
   /** Class 10, Class 12, Bachelor's ... (see EDUCATION_LEVELS). */
   level: string;
+  /** Typed level when level is "Other". */
+  levelOther: string;
   /** University (for colleges) or board (CBSE, ICSE, state board) for Class 10 and 12. */
   university: string;
   /** City, state, country of the school or college. */
@@ -119,6 +123,8 @@ export interface FamilyMember {
   id: string;
   name: string;
   relationship: string;
+  /** Typed relationship when relationship is "Other". */
+  relationshipOther: string;
   /** "YYYY-MM-DD". */
   dateOfBirth: string;
   occupation: string;
@@ -143,6 +149,8 @@ export interface IdentityInfo {
 
 export interface EEOInfo {
   gender: string;
+  /** Typed gender when gender is "Other". */
+  genderOther: string;
   /** US only. */
   hispanicLatino: string;
   /** US only. */
@@ -151,8 +159,12 @@ export interface EEOInfo {
   veteranStatus: string;
   disabilityStatus: string;
   sexualOrientation: string;
+  /** Typed answer when sexual orientation is "Prefer to self-describe". */
+  sexualOrientationOther: string;
   /** India only. */
   religion: string;
+  /** India only. Typed religion when religion is "Other". */
+  religionOther: string;
   /** India only: General, OBC, SC, ST, EWS. */
   community: string;
   /** India only, free text. */
@@ -203,6 +215,10 @@ export interface FormData {
   coverLetterText: string;
   /** Optional short professional summary, in the applicant's own words. */
   professionalSummary: string;
+  /** True when the applicant says they have no work experience yet (a fresher). */
+  noWorkExperience: boolean;
+  /** True when the applicant removed the education entry shown by default. */
+  noEducation: boolean;
   /** The one consent on Review: "the information I gave is accurate". */
   accuracyConfirmed: boolean;
 }
@@ -246,6 +262,7 @@ export const EMPTY_PERSONAL: PersonalInfo = {
   linkedIn: '',
   website: '',
   howDidYouHear: '',
+  howDidYouHearOther: '',
   privacyConsent: false,
 };
 
@@ -302,12 +319,15 @@ export const EMPTY_IDENTITY: IdentityInfo = {
 
 export const EMPTY_EEO: EEOInfo = {
   gender: '',
+  genderOther: '',
   hispanicLatino: '',
   race: '',
   veteranStatus: '',
   disabilityStatus: '',
   sexualOrientation: '',
+  sexualOrientationOther: '',
   religion: '',
+  religionOther: '',
   community: '',
   caste: '',
   exServiceman: '',
@@ -325,6 +345,8 @@ export const INITIAL_FORM_DATA: FormData = {
   documents: { ...EMPTY_DOCUMENTS },
   coverLetterText: '',
   professionalSummary: '',
+  noWorkExperience: false,
+  noEducation: false,
   accuracyConfirmed: false,
 };
 
@@ -332,9 +354,46 @@ export const EMPLOYMENT_TYPES: EmploymentType[] = ['Full-time', 'Part-time', 'Co
 
 // EEO answers follow the US government's own wording (OFCCP veteran form
 // VEVRAA and disability form CC-305), with "I do not want to answer" offered everywhere.
+/** Choices that open a text box so the applicant can type their own answer. */
+export const OTHER = 'Other';
+export const SELF_DESCRIBE = 'Prefer to self-describe';
+
 export const DECLINE = 'I do not want to answer';
 
-export const GENDER_OPTIONS = ['Female', 'Male', 'Non-binary', DECLINE];
+export const GENDER_OPTIONS = [
+  'Female',
+  'Male',
+  'Cisgender woman',
+  'Cisgender man',
+  'Transgender woman',
+  'Transgender man',
+  'Transgender',
+  'Trans feminine',
+  'Trans masculine',
+  'Non-binary',
+  'Genderqueer',
+  'Genderfluid',
+  'Gender non-conforming',
+  'Gender variant',
+  'Gender questioning',
+  'Agender',
+  'Bigender',
+  'Polygender',
+  'Pangender',
+  'Demigender',
+  'Demigirl',
+  'Demiboy',
+  'Androgynous',
+  'Neutrois',
+  'Intersex',
+  'Two-Spirit',
+  'Third gender',
+  'Hijra',
+  'Kinnar',
+  'Aravani',
+  DECLINE,
+  OTHER,
+];
 
 export const HISPANIC_LATINO_OPTIONS = ['Yes', 'No', DECLINE];
 
@@ -407,7 +466,7 @@ export const SEXUAL_ORIENTATION_OPTIONS = [
   'Gay or lesbian',
   'Bisexual',
   'Asexual',
-  'Prefer to self-describe',
+  SELF_DESCRIBE,
   PREFER_NOT,
 ];
 

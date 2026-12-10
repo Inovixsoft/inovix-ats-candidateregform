@@ -1,6 +1,7 @@
 import { Field, Input } from './ui';
 import { SkillsInfo } from '../types';
 import { REQUIRE_FIELDS } from '../config';
+import { LanguagePicker } from './LanguagePicker';
 
 interface SkillsSectionProps {
   value: SkillsInfo;
@@ -31,8 +32,12 @@ export function SkillsSection({ value, onChange, error }: SkillsSectionProps) {
         <Field id="skills-certifications" label="Certifications" hint="Optional, comma-separated, e.g. AWS Solutions Architect, PMP">
           <Input id="skills-certifications" value={value.certifications} onChange={set('certifications')} maxLength={2000} />
         </Field>
-        <Field id="skills-languages" label="Languages" hint="Optional, with level, e.g. Hindi (native), English (fluent)">
-          <Input id="skills-languages" value={value.languages} onChange={set('languages')} maxLength={500} />
+        <Field id="skills-languages" label="Languages" hint="Optional. Type to search, then pick a level for each language.">
+          <LanguagePicker
+            id="skills-languages"
+            value={value.languages}
+            onChange={(languages) => onChange({ ...value, languages })}
+          />
         </Field>
       </div>
     </section>
