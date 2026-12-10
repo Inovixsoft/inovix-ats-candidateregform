@@ -1,11 +1,9 @@
-import { keepFieldFocus } from '../lib/keepFocus';
-import { HOW_DID_YOU_HEAR_OPTIONS, PersonalInfo } from '../types';
-import { CircleAlert } from 'lucide-react';
+import { HOW_DID_YOU_HEAR_OPTIONS, PHONE_TYPE_OPTIONS, PersonalInfo } from '../types';
 import { Field, Input, Select } from './ui';
-import { PolicyLink } from './FeedbackProvider';
 import { REQUIRE_FIELDS } from '../config';
 
-type ConsentKey = 'privacyConsent';
+type SwitchKey = 'hasLocalName' | 'hasPreferredName' | 'privacyConsent';
+type TextKey = Exclude<keyof PersonalInfo, SwitchKey>;
 
 interface PersonalInfoSectionProps {
   value: PersonalInfo;
@@ -15,43 +13,23 @@ interface PersonalInfoSectionProps {
   errors: Record<string, string>;
 }
 
-// One consent, shown once: privacy policy and data processing together.
-// "Information is accurate" is confirmed on the Review step instead.
-const CONSENTS: { key: ConsentKey; id: string; label: React.ReactNode }[] = [
-  {
-    key: 'privacyConsent',
-    id: 'consent-privacy-policy',
-    label: (
-      <>
-        I have read the <PolicyLink kind="privacy">Privacy Policy</PolicyLink> and consent to my personal data
-        being stored and processed for recruitment purposes.
-      </>
-    ),
-  },
-];
+/** Today as "YYYY-MM-DD", the latest date the date-of-birth picker allows. */
+const today = () => new Date().toISOString().slice(0, 10);
 
-export function PersonalInfoSection({
-  value,
-  onChange,
-  onFieldBlur,
-  errors,
-}: PersonalInfoSectionProps) {
+export function PersonalInfoSection({ value, onChange, onFieldBlur, errors }: PersonalInfoSectionProps) {
   const handleChange =
-    (key: keyof PersonalInfo) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    (key: TextKey) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
       onChange({ ...value, [key]: e.target.value });
     };
 
   const handleBlur = (key: keyof PersonalInfo) => () => onFieldBlur?.(key, value);
 
-  const handleConsent = (key: ConsentKey) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    const next = { ...value, [key]: e.target.checked };
-    onChange(next);
-    onFieldBlur?.(key, next);
+  const handleSwitch = (key: 'hasLocalName' | 'hasPreferredName') => (e: React.ChangeEvent<HTMLInputElement>) => {
+    onChange({ ...value, [key]: e.target.checked });
   };
 
   // Shared props for each text input: value, change, blur and inline error.
-  const text = (key: Exclude<keyof PersonalInfo, ConsentKey>, id: string) => ({
+  const text = (key: TextKey, id: string) => ({
     id,
     value: value[key],
     onChange: handleChange(key),
@@ -61,88 +39,171 @@ export function PersonalInfoSection({
     'aria-invalid': errors[key] ? true : undefined,
   });
 
+  const select = (key: TextKey, id: string, options: string[]) => ({
+    id,
+    value: value[key],
+    onChange: handleChange(key),
+    error: errors[key],
+    options: options.map((o) => ({ value: o, label: o })),
+  });
+
   return (
     <section className="form-section">
       <div className="section-header">
         <h2 className="section-title">Personal Information</h2>
         <p className="section-subtitle">
-          Enter your contact and personal details.{REQUIRE_FIELDS && ' Fields marked with * are required.'}
+          Enter your name, contact details and address.{REQUIRE_FIELDS && ' Fields marked with * are required.'}
         </p>
       </div>
 
       <div className="form-grid">
-        <Field id="first-name" label="First name" required>
+        <Field id="country" label="Country / Territory" hint="Where you live now">
+          <Input {...text('country', 'country')} autoComplete="country-name" maxLength={100} />
+        </Field>
+        <Field id="nationality" label="Nationality" hint="Optional">
+          <Input {...text('nationality', 'nationality')} maxLength={100} />
+        </Field>
+      </div>
+
+      <div className="section-divider" />
+      <div className="section-header">
+        <h3 className="section-title">Legal name</h3>
+        <p className="section-subtitle">As it appears on your official ID.</p>
+      </div>
+      <div className="form-grid">
+        <Field id="first-name" label="Legal first name(s)" required>
           <Input {...text('firstName', 'first-name')} autoComplete="given-name" maxLength={50} />
         </Field>
-        <Field id="last-name" label="Last name" required>
+        <Field id="last-name" label="Legal last name" required>
           <Input {...text('lastName', 'last-name')} autoComplete="family-name" maxLength={50} />
         </Field>
-        <Field id="preferred-name" label="Preferred name" hint="Optional, if different from your first name">
-          <Input {...text('preferredName', 'preferred-name')} autoComplete="nickname" maxLength={50} />
+      </div>
+      <div className="form-grid full">
+        <Field id="has-local-name" label="Name in another script">
+          <label className="switch-row">
+            <input
+              id="has-local-name"
+              type="checkbox"
+              role="switch"
+              className="switch"
+              checked={value.hasLocalName}
+              onChange={handleSwitch('hasLocalName')}
+            />
+            <span>My name is also written in a local script (e.g. Hindi, Tamil)</span>
+          </label>
         </Field>
+      </div>
+      {value.hasLocalName && (
+        <div className="form-grid">
+          <Field id="local-first-name" label="First name(s) in local script">
+            <Input {...text('localFirstName', 'local-first-name')} maxLength={50} />
+          </Field>
+          <Field id="local-last-name" label="Last name in local script">
+            <Input {...text('localLastName', 'local-last-name')} maxLength={50} />
+          </Field>
+        </div>
+      )}
+      <div className="form-grid full">
+        <Field id="has-preferred-name" label="Preferred name">
+          <label className="switch-row">
+            <input
+              id="has-preferred-name"
+              type="checkbox"
+              role="switch"
+              className="switch"
+              checked={value.hasPreferredName}
+              onChange={handleSwitch('hasPreferredName')}
+            />
+            <span>I have a preferred name</span>
+          </label>
+        </Field>
+      </div>
+      {value.hasPreferredName && (
+        <div className="form-grid">
+          <Field id="preferred-name" label="Preferred first name">
+            <Input {...text('preferredName', 'preferred-name')} autoComplete="nickname" maxLength={50} />
+          </Field>
+          <Field id="preferred-last-name" label="Preferred last name">
+            <Input {...text('preferredLastName', 'preferred-last-name')} maxLength={50} />
+          </Field>
+        </div>
+      )}
+
+      <div className="form-grid">
+        <Field id="date-of-birth" label="Date of birth" hint="Optional">
+          <Input {...text('dateOfBirth', 'date-of-birth')} type="date" max={today()} autoComplete="bday" />
+        </Field>
+        <Field id="hometown" label="Hometown" hint="Optional">
+          <Input {...text('hometown', 'hometown')} maxLength={100} />
+        </Field>
+      </div>
+
+      <div className="section-divider" />
+      <div className="section-header">
+        <h3 className="section-title">Contact details</h3>
+      </div>
+      <div className="form-grid">
         <Field id="email" label="Email address" required hint="We'll use this for updates">
           <Input {...text('email', 'email')} type="email" autoComplete="email" />
         </Field>
+        <Field id="phone-type" label="Phone type">
+          <Select {...select('phoneType', 'phone-type', PHONE_TYPE_OPTIONS)} />
+        </Field>
         <div className="phone-row">
-          <Field id="phone-country-code" label="Country code" hint="e.g. +1, +91">
-            <Input {...text('phoneCountryCode', 'phone-country-code')} showSuccess={false} type="tel" autoComplete="tel-country-code" maxLength={5} />
+          <Field id="phone-country-code" label="Country code" hint="e.g. +91, +1">
+            <Input
+              {...text('phoneCountryCode', 'phone-country-code')}
+              showSuccess={false}
+              type="tel"
+              autoComplete="tel-country-code"
+              maxLength={5}
+            />
           </Field>
           <Field id="phone" label="Phone number">
             <Input {...text('phone', 'phone')} type="tel" autoComplete="tel-national" />
           </Field>
         </div>
+      </div>
+
+      <div className="section-divider" />
+      <div className="section-header">
+        <h3 className="section-title">Address</h3>
+      </div>
+      <div className="form-grid">
+        <Field id="address-line" label="Flat / house no. and building">
+          <Input {...text('addressLine', 'address-line')} autoComplete="address-line1" maxLength={100} />
+        </Field>
+        <Field id="street" label="Street">
+          <Input {...text('street', 'street')} autoComplete="address-line2" maxLength={100} />
+        </Field>
+        <Field id="locality" label="Locality / area">
+          <Input {...text('locality', 'locality')} autoComplete="address-line3" maxLength={100} />
+        </Field>
         <Field id="city" label="City">
           <Input {...text('city', 'city')} autoComplete="address-level2" maxLength={100} />
         </Field>
         <Field id="state" label="State / Region">
           <Input {...text('state', 'state')} autoComplete="address-level1" maxLength={100} />
         </Field>
-        <Field id="country" label="Country">
-          <Input {...text('country', 'country')} autoComplete="country-name" maxLength={100} />
-        </Field>
-        <Field id="postal-code" label="Postal / ZIP code">
+        <Field id="postal-code" label="PIN / Postal code">
           <Input {...text('postalCode', 'postal-code')} autoComplete="postal-code" maxLength={12} />
-        </Field>
-        <Field id="linkedin" label="LinkedIn profile URL" hint="https://linkedin.com/in/...">
-          <Input {...text('linkedIn', 'linkedin')} type="url" />
-        </Field>
-        <Field id="website" label="Website" hint="Portfolio, blog or personal site">
-          <Input {...text('website', 'website')} type="url" autoComplete="url" />
-        </Field>
-        <Field id="how-did-you-hear" label="How did you hear about us?">
-          <Select
-            id="how-did-you-hear"
-            value={value.howDidYouHear}
-            onChange={handleChange('howDidYouHear')}
-            options={HOW_DID_YOU_HEAR_OPTIONS.map((o) => ({ value: o, label: o }))}
-          />
         </Field>
       </div>
 
-      <div className="consent-block" onMouseDown={keepFieldFocus}>
-        {CONSENTS.map(({ key, id, label }) => (
-          <div key={key} className="consent-item">
-            <div className="consent-group">
-              <input
-                type="checkbox"
-                id={id}
-                className="consent-checkbox"
-                checked={value[key]}
-                onChange={handleConsent(key)}
-                aria-invalid={errors[key] ? true : undefined}
-              />
-              <label className="consent-label" htmlFor={id}>
-                {label} {REQUIRE_FIELDS && <span className="field-required">*</span>}
-              </label>
-            </div>
-            {errors[key] && (
-              <span className="error-text">
-                <CircleAlert className="icon-sm" aria-hidden="true" />
-                {errors[key]}
-              </span>
-            )}
-          </div>
-        ))}
+      <div className="section-divider" />
+      <div className="section-header">
+        <h3 className="section-title">Online profiles</h3>
+      </div>
+      <div className="form-grid">
+        <Field id="linkedin" label="LinkedIn profile URL" hint="https://linkedin.com/in/...">
+          <Input {...text('linkedIn', 'linkedin')} type="url" />
+        </Field>
+        <Field id="website" label="GitHub / Portfolio / Website" hint="Optional">
+          <Input {...text('website', 'website')} type="url" autoComplete="url" />
+        </Field>
+        <Field id="how-did-you-hear" label="How did you hear about us?">
+          <Select {...select('howDidYouHear', 'how-did-you-hear', HOW_DID_YOU_HEAR_OPTIONS)} />
+        </Field>
       </div>
     </section>
   );

@@ -70,28 +70,28 @@ function Entry({
         </button>
       </div>
       <div className="entry-grid">
-        <Field label="Company name">
+        <Field id={`${errPrefix}-company`} label="Company name">
           <Input
             id={`${errPrefix}-company`}
             value={entry.companyName}
             onChange={handleChange('companyName')}
           />
         </Field>
-        <Field label="Job title">
+        <Field id={`${errPrefix}-title`} label="Job title">
           <Input
             id={`${errPrefix}-title`}
             value={entry.jobTitle}
             onChange={handleChange('jobTitle')}
           />
         </Field>
-        <Field label="Location" hint="City, country or Remote">
+        <Field id={`${errPrefix}-location`} label="Location" hint="City, country or Remote">
           <Input
             id={`${errPrefix}-location`}
             value={entry.location}
             onChange={handleChange('location')}
           />
         </Field>
-        <Field label="Employment type" hint="Optional">
+        <Field id={`${errPrefix}-type`} label="Employment type" hint="Optional">
           <Select
             id={`${errPrefix}-type`}
             value={entry.employmentType}
@@ -103,25 +103,28 @@ function Entry({
             options={EMPLOYMENT_TYPES.map((t) => ({ value: t, label: t }))}
           />
         </Field>
-        <Field label="Start date">
-          <Input
-            id={`${errPrefix}-start`}
-            type="date"
-            value={entry.startDate}
-            onChange={handleChange('startDate')}
-          />
-        </Field>
-        <Field label="End date">
-          <Input
-            id={`${errPrefix}-end`}
-            type="date"
-            value={entry.endDate}
-            onChange={handleChange('endDate')}
-          />
-        </Field>
+        {/* Start and End stay side by side on every screen size. */}
+        <div className="date-pair">
+          <Field id={`${errPrefix}-start`} label="Start date">
+            <Input
+              id={`${errPrefix}-start`}
+              type="date"
+              value={entry.startDate}
+              onChange={handleChange('startDate')}
+            />
+          </Field>
+          <Field id={`${errPrefix}-end`} label="End date">
+            <Input
+              id={`${errPrefix}-end`}
+              type="date"
+              value={entry.endDate}
+              onChange={handleChange('endDate')}
+            />
+          </Field>
+        </div>
       </div>
       <div className="entry-grid full">
-        <Field label="Currently working here">
+        <Field id={`${errPrefix}-current`} label="Currently working here">
           <label className="switch-row">
             <input
               id={`${errPrefix}-current`}
@@ -137,7 +140,7 @@ function Entry({
           </label>
         </Field>
       </div>
-      <Field label="Role description" hint="Describe your key duties and achievements" className="full">
+      <Field id={`${errPrefix}-role-description`} label="Role description" hint="Describe your key duties and achievements" className="full">
         <TextArea
           id={`${errPrefix}-role-description`}
           value={entry.roleDescription}

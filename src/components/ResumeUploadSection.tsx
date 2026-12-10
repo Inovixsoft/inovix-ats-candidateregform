@@ -1,7 +1,7 @@
 import { ChangeEvent, DragEvent, useEffect, useRef, useState } from 'react';
 import { Documents, EMPTY_UPLOADED_FILE, UploadedFile } from '../types';
 import { Paperclip, FileText, CircleCheck, CircleAlert, LoaderCircle } from 'lucide-react';
-import { Field, formatFileSize } from './ui';
+import { Field, TextArea, formatFileSize } from './ui';
 import { useFeedback } from '../lib/feedback';
 import { BACKEND_CONNECTED, REQUIRE_FIELDS } from '../config';
 import { checkUploadFile, uploadFile, UPLOAD_ACCEPT, UPLOAD_MAX_MB, type UploadKind } from '../lib/api';
@@ -176,10 +176,19 @@ function UploadField({ docKey, kind, label, value, onChange, error }: UploadFiel
 interface ResumeUploadSectionProps {
   documents: Documents;
   onDocumentsChange: (documents: Documents) => void;
+  /** Optional typed cover letter. */
+  coverLetterText: string;
+  onCoverLetterTextChange: (text: string) => void;
   errors: Record<string, string>;
 }
 
-export function ResumeUploadSection({ documents, onDocumentsChange, errors }: ResumeUploadSectionProps) {
+export function ResumeUploadSection({
+  documents,
+  onDocumentsChange,
+  coverLetterText,
+  onCoverLetterTextChange,
+  errors,
+}: ResumeUploadSectionProps) {
   return (
     <section className="form-section">
       <div className="section-header">
@@ -212,6 +221,17 @@ export function ResumeUploadSection({ documents, onDocumentsChange, errors }: Re
           error={errors.additionalDocuments}
           onChange={(doc) => onDocumentsChange({ ...documents, additionalDocuments: doc })}
         />
+      </div>
+
+      <div className="form-grid full">
+        <Field id="cover-letter-text" label="Or type your cover letter" hint="Optional">
+          <TextArea
+            id="cover-letter-text"
+            value={coverLetterText}
+            onChange={(e) => onCoverLetterTextChange(e.target.value)}
+            maxLength={5000}
+          />
+        </Field>
       </div>
 
       <div className="section-divider" />

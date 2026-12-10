@@ -2,8 +2,9 @@ import { Plus, Trash2 } from 'lucide-react';
 import {
   Field,
   Input,
+  Select,
 } from './ui';
-import { Education } from '../types';
+import { Education, EDUCATION_LEVELS, GRADE_TYPES } from '../types';
 
 interface EducationSectionProps {
   value: Education[];
@@ -18,6 +19,10 @@ function newEntry(): Education {
     fieldOfStudy: '',
     fromDate: '',
     toDate: '',
+    level: '',
+    university: '',
+    location: '',
+    gradeType: '',
     grade: '',
   };
 }
@@ -44,8 +49,8 @@ function Entry({
     <div className="entry-card">
       <div className="entry-header">
         <div className="entry-title">
-          Education {index + 1}{' '}
-          {entry.schoolName || entry.degree ? '—' : ''}
+          Education {index + 1}
+          {entry.level || entry.schoolName ? ` — ${entry.level || entry.schoolName}` : ''}
         </div>
         <button
           type="button"
@@ -58,49 +63,58 @@ function Entry({
         </button>
       </div>
       <div className="entry-grid">
-        <Field label="School or University">
-          <Input
-            id={`${errPrefix}-school`}
-            value={entry.schoolName}
-            onChange={handleChange('schoolName')}
+        <Field id={`${errPrefix}-level`} label="Education level">
+          <Select
+            id={`${errPrefix}-level`}
+            value={entry.level}
+            onChange={handleChange('level')}
+            options={EDUCATION_LEVELS.map((l) => ({ value: l, label: l }))}
           />
         </Field>
-        <Field label="Degree">
-          <Input
-            id={`${errPrefix}-degree`}
-            value={entry.degree}
-            onChange={handleChange('degree')}
-          />
+        <Field id={`${errPrefix}-degree`} label="Degree / qualification" hint="e.g. B.Tech, Class 12 (ISC) Science">
+          <Input id={`${errPrefix}-degree`} value={entry.degree} onChange={handleChange('degree')} maxLength={150} />
         </Field>
-        <Field label="Field of study">
+        <Field id={`${errPrefix}-field`} label="Field of study / stream" hint="e.g. Electrical Engineering, Science">
           <Input
             id={`${errPrefix}-field`}
             value={entry.fieldOfStudy}
             onChange={handleChange('fieldOfStudy')}
+            maxLength={150}
           />
         </Field>
-        <Field label="From" hint="Month and year">
+        <Field id={`${errPrefix}-school`} label="School or college">
+          <Input id={`${errPrefix}-school`} value={entry.schoolName} onChange={handleChange('schoolName')} maxLength={150} />
+        </Field>
+        <Field id={`${errPrefix}-university`} label="University / board" hint="e.g. Anna University, CBSE, CISCE">
           <Input
-            id={`${errPrefix}-from`}
-            type="month"
-            value={entry.fromDate}
-            onChange={handleChange('fromDate')}
+            id={`${errPrefix}-university`}
+            value={entry.university}
+            onChange={handleChange('university')}
+            maxLength={150}
           />
         </Field>
-        <Field label="To" hint="Month and year (or expected)">
-          <Input
-            id={`${errPrefix}-to`}
-            type="month"
-            value={entry.toDate}
-            onChange={handleChange('toDate')}
+        <Field id={`${errPrefix}-location`} label="Location" hint="City, state, country">
+          <Input id={`${errPrefix}-location`} value={entry.location} onChange={handleChange('location')} maxLength={150} />
+        </Field>
+        {/* From and To stay side by side on every screen size. */}
+        <div className="date-pair">
+          <Field id={`${errPrefix}-from`} label="From" hint="Month and year">
+            <Input id={`${errPrefix}-from`} type="month" value={entry.fromDate} onChange={handleChange('fromDate')} />
+          </Field>
+          <Field id={`${errPrefix}-to`} label="To" hint="Month and year (or expected)">
+            <Input id={`${errPrefix}-to`} type="month" value={entry.toDate} onChange={handleChange('toDate')} />
+          </Field>
+        </div>
+        <Field id={`${errPrefix}-grade-type`} label="Grade type">
+          <Select
+            id={`${errPrefix}-grade-type`}
+            value={entry.gradeType}
+            onChange={handleChange('gradeType')}
+            options={GRADE_TYPES.map((g) => ({ value: g, label: g }))}
           />
         </Field>
-        <Field label="GPA / Grade / Percentage" hint="As on your transcript, e.g. 3.6/4.0, A or 82%">
-          <Input
-            id={`${errPrefix}-grade`}
-            value={entry.grade}
-            onChange={handleChange('grade')}
-          />
+        <Field id={`${errPrefix}-grade`} label="Score" hint="As on your marksheet, e.g. 8.4, 3.6 or 82">
+          <Input id={`${errPrefix}-grade`} value={entry.grade} onChange={handleChange('grade')} maxLength={30} />
         </Field>
       </div>
     </div>

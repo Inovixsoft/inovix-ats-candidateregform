@@ -8,6 +8,10 @@ import {
   SkillsInfo,
   Documents,
 } from './types';
+import { mergeDraft } from './lib/draft';
+import { isIndiaHiring } from './lib/region';
+import { IdentitySection } from './components/IdentitySection';
+import { PrivacyConsent } from './components/PrivacyConsent';
 import { reviewSchema } from './shared/applicationSchemas';
 import {
   getJob,
@@ -21,7 +25,7 @@ import {
 } from './lib/api';
 import { SaveForLaterDialog, type SendResult } from './components/SaveForLaterDialog';
 import { type JobLoadState } from './components/JobInfoSection';
-import { validateStep1, validateStep1Field } from './lib/step1';
+import { validateConsent, validateIdentity, validateStep1, validateStep1Field } from './lib/step1';
 import { ProgressIndicator } from './components/ProgressIndicator';
 import { AppHeader } from './components/AppHeader';
 import { AppFooter } from './components/AppFooter';
@@ -40,10 +44,35 @@ import { SuccessScreen } from './components/SuccessScreen';
 import { SkillsSection } from './components/SkillsSection';
 import { BACKEND_CONNECTED, DEFAULT_JOB_ID, REQUIRE_FIELDS } from './config';
 
-const DATA_SECTIONS = SECTION_LABELS.slice(0, -1); // 6 form steps; the last label is Review & Submit
+const DATA_SECTIONS = SECTION_LABELS.slice(0, -1); // 7 form steps; the last label is Review & Submit
 const REVIEW_INDEX = SECTION_LABELS.length - 1;
-/** What each form step is called when it is saved to the server. */
-const STEP_KEYS: StepKey[] = ['job', 'personal', 'experience', 'education', 'screening', 'eeo'];
+
+// Step positions, in the order set in SECTION_LABELS.
+const STEP = {
+  job: 0,
+  experience: 1,
+  education: 2,
+  personal: 3,
+  screening: 4,
+  identity: 5,
+  eeo: 6,
+} as const;
+
+/**
+ * What each form step is called when it is saved to the server. The server
+ * does not know the Identity step yet, so it is saved under "screening" (the
+ * step before it), whose checks are already met by then.
+ */
+const STEP_KEYS: StepKey[] = ['job', 'experience', 'education', 'personal', 'screening', 'screening', 'eeo'];
+
+/**
+ * The server still numbers the steps in the old order (job, personal,
+ * experience, education, screening, eeo, review). These two lists translate
+ * the "reopen at" step number, so "finish later" links keep working both for
+ * drafts saved before this change and for new ones.
+ */
+const TO_SERVER_STEP = [0, 2, 3, 1, 4, 4, 5, 6]; // index: new step -> server step
+const FROM_SERVER_STEP = [0, 3, 1, 2, 4, 6, 7]; // index: server step -> new step
 
 /** Reads ?job= and ?resume= from the address bar. */
 function readUrlParams() {
@@ -90,18 +119,23 @@ function sectionErrors(index: number, data: FormData): Record<string, string> {
   // Required-field checks are switched off in src/config.ts while testing.
   if (!REQUIRE_FIELDS) return {};
   switch (index) {
-    case 1:
-      return validateStep1(data.personal);
-    case 2:
-      return validateDocuments(data.documents);
-    case 3:
+    case STEP.experience:
+      return { ...validateConsent(data.personal), ...validateDocuments(data.documents) };
+    case STEP.education:
       return validateSkills(data.skills);
-    case 4:
+    case STEP.personal:
+      return validateStep1(data.personal);
+    case STEP.screening:
       return validateAdditional(data.additional);
+    case STEP.identity:
+      return validateIdentity(data.identity);
     default:
       return {};
   }
 }
+
+/** Steps the step bar can't skip past until they are valid: the privacy consent, then Personal Information. */
+const GATE_STEPS = [STEP.experience, STEP.personal];
 
 export default function App() {
   const { showToast } = useFeedback();
@@ -153,14 +187,15 @@ export default function App() {
         return;
       }
       const draft = result.data;
-      setData({ ...INITIAL_FORM_DATA, ...draft.data });
+      setData(mergeDraft(draft.data));
       setApplicationId(draft.applicationId);
       setJobLoad({ status: 'ready' });
-      if (draft.step >= DATA_SECTIONS.length) {
+      const reopenAt = FROM_SERVER_STEP[draft.step] ?? REVIEW_INDEX;
+      if (reopenAt >= DATA_SECTIONS.length) {
         setStep(DATA_SECTIONS.length - 1);
         setView('review');
       } else {
-        setStep(Math.max(0, draft.step));
+        setStep(Math.max(0, reopenAt));
       }
       showToast({ message: 'Welcome back. Your saved application has been restored.' });
     })();
@@ -169,7 +204,9 @@ export default function App() {
   /** Saves the current step. Returns the application id, or null if the save failed (errors already shown). */
   const persist = async (stepIndex: number, reopenAt: number, partial = false): Promise<string | null> => {
     if (!BACKEND_CONNECTED) return 'local'; // no backend yet: nothing to save
-    const result = await saveStep(applicationId, STEP_KEYS[stepIndex], toDraftData(data), reopenAt, { partial });
+    const result = await saveStep(applicationId, STEP_KEYS[stepIndex], toDraftData(data), TO_SERVER_STEP[reopenAt], {
+      partial,
+    });
     if (result.success) {
       setApplicationId(result.data.applicationId);
       return result.data.applicationId;
@@ -185,9 +222,9 @@ export default function App() {
   const completedCount = useCallback(() => {
     // Job Information is read-only, so it always counts as done.
     let count = 1;
-    if (Object.keys(validateStep1(data.personal)).length === 0) count++;
-    if (data.documents.resume.fileId) count++;
+    if (data.documents.resume.fileId && data.personal.privacyConsent) count++;
     if (!isEmpty(data.skills.keySkills)) count++;
+    if (Object.keys(validateStep1(data.personal)).length === 0) count++;
     if (
       !isEmpty(data.additional.interest) &&
       !isEmpty(data.additional.yearsExperience) &&
@@ -196,14 +233,10 @@ export default function App() {
       data.additional.needsSponsorship
     )
       count++;
-    if (
-      !isEmpty(data.eeo.gender) ||
-      !isEmpty(data.eeo.hispanicLatino) ||
-      !isEmpty(data.eeo.race) ||
-      !isEmpty(data.eeo.veteranStatus) ||
-      !isEmpty(data.eeo.disabilityStatus)
-    )
-      count++;
+    // Identity and EEO are optional: they count once anything is filled in.
+    const { familyMembers, ...identityFields } = data.identity;
+    if (familyMembers.length > 0 || Object.values(identityFields).some((v) => !isEmpty(v))) count++;
+    if (Object.values(data.eeo).some((v) => !isEmpty(v))) count++;
     return count;
   }, [data]);
 
@@ -211,7 +244,7 @@ export default function App() {
     setData((d) => ({ ...d, [key]: value }));
   }, []);
 
-  // Step 1: validate a single field when it loses focus.
+  // Personal Information: validate a single field when it loses focus.
   const handlePersonalBlur = (field: keyof PersonalInfo, value: PersonalInfo) => {
     if (!REQUIRE_FIELDS) return;
     const message = validateStep1Field(value, field);
@@ -223,7 +256,7 @@ export default function App() {
     });
   };
 
-  // Step 1: as soon as a field with an error becomes valid, clear the error while
+  // Personal Information: as soon as a field with an error becomes valid, clear the error while
   // the person is still typing. Waiting for them to leave the field would remove
   // the message mid-click and move everything below it (checkboxes, buttons).
   const handlePersonalChange = (value: PersonalInfo) => {
@@ -268,13 +301,15 @@ export default function App() {
   };
 
   const handleGoToSection = (index: number) => {
-    // Don't let the nav skip past Personal Information until it is valid.
-    const personalErrors = sectionErrors(1, data);
-    if (index > 1 && Object.keys(personalErrors).length > 0) {
-      setStep(1);
-      setView('form');
-      setErrors(personalErrors);
-      return;
+    // Don't let the step bar skip past the privacy consent or Personal Information until they are valid.
+    for (const gate of GATE_STEPS) {
+      const gateErrors = sectionErrors(gate, data);
+      if (index > gate && Object.keys(gateErrors).length > 0) {
+        setStep(gate);
+        setView('form');
+        setErrors(gateErrors);
+        return;
+      }
     }
     if (index === REVIEW_INDEX) {
       setStep(DATA_SECTIONS.length - 1);
@@ -355,6 +390,7 @@ export default function App() {
           <ProgressIndicator totalSteps={DATA_SECTIONS.length} completedSteps={completedCount()} />
           <ReviewSection
             data={data}
+            india={isIndiaHiring(data.jobInfo, data.personal)}
             onEdit={handleEdit}
             onSubmit={handleSubmit}
             accuracyConfirmed={data.accuracyConfirmed}
@@ -389,22 +425,15 @@ export default function App() {
     );
   }
 
+  const india = isIndiaHiring(data.jobInfo, data.personal);
+
   const Section = (() => {
     switch (step) {
-      case 0:
+      case STEP.job:
         return (
           <JobInfoSection job={data.jobInfo} load={jobLoad} onRetry={() => void loadJob()} />
         );
-      case 1:
-        return (
-          <PersonalInfoSection
-            value={data.personal}
-            onChange={handlePersonalChange}
-            onFieldBlur={handlePersonalBlur}
-            errors={errors}
-          />
-        );
-      case 2:
+      case STEP.experience:
         return (
           <>
             <ResumeUploadSection
@@ -413,15 +442,25 @@ export default function App() {
                 updateField('documents', d);
                 if (d.resume.fileId && errors.resume) setErrors(({ resume: _ok, ...rest }) => rest);
               }}
+              coverLetterText={data.coverLetterText}
+              onCoverLetterTextChange={(text) => updateField('coverLetterText', text)}
               errors={errors}
             />
             <WorkExperienceSection
               value={data.workExperience}
               onChange={(v) => updateField('workExperience', v)}
             />
+            <PrivacyConsent
+              checked={data.personal.privacyConsent}
+              onChange={(checked) => {
+                updateField('personal', { ...data.personal, privacyConsent: checked });
+                if (checked && errors.privacyConsent) setErrors(({ privacyConsent: _ok, ...rest }) => rest);
+              }}
+              error={errors.privacyConsent}
+            />
           </>
         );
-      case 3:
+      case STEP.education:
         return (
           <>
             <EducationSection
@@ -441,19 +480,52 @@ export default function App() {
             />
           </>
         );
-      case 4:
+      case STEP.personal:
+        return (
+          <PersonalInfoSection
+            value={data.personal}
+            onChange={handlePersonalChange}
+            onFieldBlur={handlePersonalBlur}
+            errors={errors}
+          />
+        );
+      case STEP.screening:
         return (
           <AdditionalQuestionsSection
             value={data.additional}
             onChange={(v) => updateField('additional', v)}
             errors={errors}
+            india={india}
+            contractJob={data.jobInfo.employmentType === 'Contract'}
           />
         );
-      case 5:
+      case STEP.identity:
+        return (
+          <IdentitySection
+            value={data.identity}
+            onChange={(v) => {
+              updateField('identity', v);
+              // Clear a format message as soon as that field changes.
+              setErrors((prev) => {
+                const changed = Object.keys(prev).filter(
+                  (k) => k in v && v[k as keyof typeof v] !== data.identity[k as keyof typeof v],
+                );
+                if (changed.length === 0) return prev;
+                const next = { ...prev };
+                changed.forEach((k) => delete next[k]);
+                return next;
+              });
+            }}
+            errors={errors}
+            india={india}
+          />
+        );
+      case STEP.eeo:
         return (
           <EEOSection
             value={data.eeo}
             onChange={(v) => updateField('eeo', v)}
+            india={india}
           />
         );
       default:

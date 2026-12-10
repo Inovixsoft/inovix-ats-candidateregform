@@ -1,10 +1,14 @@
+import type { ReactNode } from 'react';
 import { FormData, WorkExperience, Education } from '../types';
 import { CircleAlert } from 'lucide-react';
 import { formatFileSize } from './ui';
 import { REQUIRE_FIELDS } from '../config';
+import { maskId } from '../lib/region';
 
 interface ReviewSectionProps {
   data: FormData;
+  /** India job: show India-only answers (CTC, ID numbers, community ...). */
+  india: boolean;
   onEdit: () => void;
   onSubmit: () => void;
   accuracyConfirmed: boolean;
@@ -17,9 +21,20 @@ interface ReviewSectionProps {
 }
 
 const blank = (v: string) => (!v ? '—' : v);
+const join = (parts: string[], sep = ', ') => parts.filter(Boolean).join(sep);
+
+function Item({ label, children, full }: { label: string; children: ReactNode; full?: boolean }) {
+  return (
+    <div className={`review-item${full ? ' full' : ''}`}>
+      <span className="label">{label}</span>
+      <span className="value">{children}</span>
+    </div>
+  );
+}
 
 export function ReviewSection({
   data,
+  india,
   onEdit,
   onSubmit,
   accuracyConfirmed,
@@ -29,13 +44,15 @@ export function ReviewSection({
   onHoneypotChange,
   submitting,
 }: ReviewSectionProps) {
-  const { jobInfo, personal, workExperience, education, skills, additional, documents, eeo } = data;
-  const phone = [personal.phoneCountryCode, personal.phone].filter(Boolean).join(' ');
+  const { jobInfo, personal, workExperience, education, skills, additional, identity, documents, eeo } = data;
+  const phone = join([personal.phoneCountryCode, personal.phone], ' ');
   const month = (v: string) => {
     if (!v) return '—';
     const [y, m] = v.split('-').map(Number);
     return new Date(y, m - 1).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
   };
+  const money = (v: string) => (v ? `${additional.salaryCurrency || 'INR'} ${v}` : '—');
+  const masked = (v: string) => (v ? maskId(v) : '—');
 
   return (
     <section className="form-section">
@@ -49,75 +66,24 @@ export function ReviewSection({
       <div className="review-card">
         <h3 className="review-title">Position</h3>
         <div className="review-grid">
-          <div className="review-item">
-            <span className="label">Job title</span>
-            <span className="value">{blank(jobInfo.jobTitle)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Company</span>
-            <span className="value">{blank(jobInfo.companyName)}</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="review-card">
-        <h3 className="review-title">Personal Information</h3>
-        <div className="review-grid">
-          <div className="review-item">
-            <span className="label">Name</span>
-            <span className="value">{blank(personal.firstName)} {blank(personal.lastName)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Preferred name</span>
-            <span className="value">{blank(personal.preferredName)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Email</span>
-            <span className="value">{blank(personal.email)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Phone</span>
-            <span className="value">{blank(phone)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Location</span>
-            <span className="value">
-              {[personal.city, personal.state, personal.country, personal.postalCode].filter(Boolean).join(', ') || '—'}
-            </span>
-          </div>
-          <div className="review-item">
-            <span className="label">LinkedIn</span>
-            <span className="value">{blank(personal.linkedIn)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Website</span>
-            <span className="value">{blank(personal.website)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">How did you hear about us</span>
-            <span className="value">{blank(personal.howDidYouHear)}</span>
-          </div>
+          <Item label="Job title">{blank(jobInfo.jobTitle)}</Item>
+          <Item label="Company">{blank(jobInfo.companyName)}</Item>
         </div>
       </div>
 
       <div className="review-card">
         <h3 className="review-title">Resume & Documents</h3>
         <div className="review-grid">
-          <div className="review-item">
-            <span className="label">Resume</span>
-            <span className="value">
-              {documents.resume.name || '—'}
-              {documents.resume.size ? ` (${formatFileSize(documents.resume.size)})` : ''}
-            </span>
-          </div>
-          <div className="review-item">
-            <span className="label">Cover letter</span>
-            <span className="value">{documents.coverLetter.name || '—'}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Additional documents</span>
-            <span className="value">{documents.additionalDocuments.name || '—'}</span>
-          </div>
+          <Item label="Resume">
+            {documents.resume.name || '—'}
+            {documents.resume.size ? ` (${formatFileSize(documents.resume.size)})` : ''}
+          </Item>
+          <Item label="Cover letter">{documents.coverLetter.name || '—'}</Item>
+          <Item label="Additional documents">{documents.additionalDocuments.name || '—'}</Item>
+          <Item label="Typed cover letter" full>
+            {blank(data.coverLetterText)}
+          </Item>
+          <Item label="Privacy consent">{personal.privacyConsent ? 'Accepted' : 'Not accepted'}</Item>
         </div>
       </div>
 
@@ -136,7 +102,7 @@ export function ReviewSection({
                   {blank(exp.jobTitle)} at {blank(exp.companyName)}
                 </span>
                 <span className="label review-meta">
-                  {[exp.employmentType, exp.location].filter(Boolean).join(' • ')} • {blank(exp.startDate)} to{' '}
+                  {join([exp.employmentType, exp.location], ' • ')} • {blank(exp.startDate)} to{' '}
                   {exp.currentlyWorking ? 'Present' : blank(exp.endDate)}
                 </span>
               </div>
@@ -155,66 +121,111 @@ export function ReviewSection({
           <div className="review-grid full">
             {education.map((edu: Education) => (
               <div key={edu.id} className="review-item full">
-                <span className="label">{blank(edu.degree)} in {blank(edu.fieldOfStudy)}</span>
+                <span className="label">
+                  {join([edu.level, join([edu.degree, edu.fieldOfStudy], ' in ')], ' • ') || '—'}
+                </span>
                 <span className="value">
-                  {blank(edu.schoolName)} • {month(edu.fromDate)} to {month(edu.toDate)}
-                  {edu.grade ? ` • GPA / Grade: ${edu.grade}` : ''}
+                  {join([edu.schoolName, edu.university, edu.location]) || '—'} • {month(edu.fromDate)} to{' '}
+                  {month(edu.toDate)}
+                  {edu.grade ? ` • ${edu.gradeType || 'Score'}: ${edu.grade}` : ''}
                 </span>
               </div>
             ))}
           </div>
         )}
         <div className="review-grid review-skills">
-          <div className="review-item full">
-            <span className="label">Key skills</span>
-            <span className="value">{blank(skills.keySkills)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Certifications</span>
-            <span className="value">{blank(skills.certifications)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Languages</span>
-            <span className="value">{blank(skills.languages)}</span>
-          </div>
+          <Item label="Primary skills" full>
+            {blank(skills.keySkills)}
+          </Item>
+          <Item label="Secondary skills" full>
+            {blank(skills.secondarySkills)}
+          </Item>
+          <Item label="Certifications">{blank(skills.certifications)}</Item>
+          <Item label="Languages">{blank(skills.languages)}</Item>
+        </div>
+      </div>
+
+      <div className="review-card">
+        <h3 className="review-title">Personal Information</h3>
+        <div className="review-grid">
+          <Item label="Legal name">{join([personal.firstName, personal.lastName], ' ') || '—'}</Item>
+          {personal.hasLocalName && (
+            <Item label="Name in local script">{join([personal.localFirstName, personal.localLastName], ' ') || '—'}</Item>
+          )}
+          {personal.hasPreferredName && (
+            <Item label="Preferred name">{join([personal.preferredName, personal.preferredLastName], ' ') || '—'}</Item>
+          )}
+          <Item label="Date of birth">{blank(personal.dateOfBirth)}</Item>
+          <Item label="Nationality">{blank(personal.nationality)}</Item>
+          <Item label="Hometown">{blank(personal.hometown)}</Item>
+          <Item label="Email">{blank(personal.email)}</Item>
+          <Item label="Phone">
+            {blank(phone)}
+            {phone && personal.phoneType ? ` (${personal.phoneType})` : ''}
+          </Item>
+          <Item label="Address" full>
+            {join([
+              personal.addressLine,
+              personal.street,
+              personal.locality,
+              personal.city,
+              personal.state,
+              personal.postalCode,
+              personal.country,
+            ]) || '—'}
+          </Item>
+          <Item label="LinkedIn">{blank(personal.linkedIn)}</Item>
+          <Item label="GitHub / Portfolio / Website">{blank(personal.website)}</Item>
+          <Item label="How did you hear about us">{blank(personal.howDidYouHear)}</Item>
         </div>
       </div>
 
       <div className="review-card">
         <h3 className="review-title">Screening Questions</h3>
         <div className="review-grid">
-          <div className="review-item full">
-            <span className="label">Interest</span>
-            <span className="value">{blank(additional.interest)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Years of experience</span>
-            <span className="value">{blank(additional.yearsExperience)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Expected salary</span>
-            <span className="value">{blank(additional.expectedSalary)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Notice period</span>
-            <span className="value">{blank(additional.noticePeriod)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Earliest start date</span>
-            <span className="value">{blank(additional.earliestStartDate)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Willing to relocate</span>
-            <span className="value">{blank(additional.willingRelocate)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Authorized to work</span>
-            <span className="value">{blank(additional.authorizedToWork)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Needs visa sponsorship</span>
-            <span className="value">{blank(additional.needsSponsorship)}</span>
-          </div>
+          <Item label="Interest" full>
+            {blank(additional.interest)}
+          </Item>
+          <Item label="Years of experience">{blank(additional.yearsExperience)}</Item>
+          <Item label="Notice period">{blank(additional.noticePeriod)}</Item>
+          <Item label="Earliest start date">{blank(additional.earliestStartDate)}</Item>
+          {india && <Item label="Current CTC (gross, yearly)">{money(additional.currentCtc)}</Item>}
+          <Item label={india ? 'Expected CTC (gross, yearly)' : 'Expected salary (yearly)'}>
+            {money(additional.expectedSalary)}
+          </Item>
+          {india && <Item label="Current in-hand (monthly)">{money(additional.currentInHand)}</Item>}
+          {india && <Item label="Expected in-hand (monthly)">{money(additional.expectedInHand)}</Item>}
+          {jobInfo.employmentType === 'Contract' && <Item label="Hourly rate">{money(additional.hourlyRate)}</Item>}
+          <Item label="Willing to relocate">{blank(additional.willingRelocate)}</Item>
+          <Item label="Willing to travel">{blank(additional.willingToTravel)}</Item>
+          <Item label="Authorized to work">{blank(additional.authorizedToWork)}</Item>
+          <Item label="Needs visa sponsorship">{blank(additional.needsSponsorship)}</Item>
+          <Item label="Authorized to work in">{blank(additional.workAuthorizedCountries)}</Item>
+          <Item label="Relieving letters for all jobs">{blank(additional.relievingLetters)}</Item>
+          <Item label="Can share tax forms / visas / permits">{blank(additional.employmentProofs)}</Item>
+        </div>
+      </div>
+
+      <div className="review-card">
+        <h3 className="review-title">
+          Identity, Documents &amp; Family <span className="badge badge-neutral">Optional</span>
+        </h3>
+        <div className="review-grid">
+          {india && <Item label="PAN">{masked(identity.pan)}</Item>}
+          {india && <Item label="Aadhaar">{masked(identity.aadhaar)}</Item>}
+          {india && <Item label="UAN">{masked(identity.uan)}</Item>}
+          {india && <Item label="Voter ID">{masked(identity.voterId)}</Item>}
+          <Item label="Passport">{masked(identity.passportNumber)}</Item>
+          <Item label="Passport expiry">{blank(identity.passportExpiry)}</Item>
+          <Item label="Blood group">{blank(identity.bloodGroup)}</Item>
+          <Item label="Marital status">{blank(identity.maritalStatus)}</Item>
+          <Item label="Family members" full>
+            {identity.familyMembers.length === 0
+              ? '—'
+              : identity.familyMembers
+                  .map((m) => join([m.name, m.relationship && `(${m.relationship})`, m.occupation], ' ') || 'Not filled in')
+                  .join('; ')}
+          </Item>
         </div>
       </div>
 
@@ -223,26 +234,23 @@ export function ReviewSection({
           Equal Employment Opportunity <span className="badge badge-neutral">Voluntary</span>
         </h3>
         <div className="review-grid">
-          <div className="review-item">
-            <span className="label">Gender</span>
-            <span className="value">{blank(eeo.gender)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Hispanic or Latino</span>
-            <span className="value">{blank(eeo.hispanicLatino)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Race</span>
-            <span className="value">{blank(eeo.race)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Veteran status</span>
-            <span className="value">{blank(eeo.veteranStatus)}</span>
-          </div>
-          <div className="review-item">
-            <span className="label">Disability status</span>
-            <span className="value">{blank(eeo.disabilityStatus)}</span>
-          </div>
+          <Item label="Gender">{blank(eeo.gender)}</Item>
+          <Item label="Sexual orientation">{blank(eeo.sexualOrientation)}</Item>
+          {india ? (
+            <>
+              <Item label="Religion">{blank(eeo.religion)}</Item>
+              <Item label="Community / category">{blank(eeo.community)}</Item>
+              <Item label="Caste">{blank(eeo.caste)}</Item>
+              <Item label="Ex-serviceman">{blank(eeo.exServiceman)}</Item>
+            </>
+          ) : (
+            <>
+              <Item label="Hispanic or Latino">{blank(eeo.hispanicLatino)}</Item>
+              <Item label="Race">{blank(eeo.race)}</Item>
+              <Item label="Veteran status">{blank(eeo.veteranStatus)}</Item>
+            </>
+          )}
+          <Item label="Disability status">{blank(eeo.disabilityStatus)}</Item>
         </div>
       </div>
 

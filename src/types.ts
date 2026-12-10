@@ -2,20 +2,45 @@ export type EmploymentType = 'Full-time' | 'Part-time' | 'Contract';
 export type YesNo = 'Yes' | 'No';
 
 export interface PersonalInfo {
+  /** Where the candidate lives. Asked first: it decides which India-only questions show later. */
+  country: string;
+  /** Legal given name(s), as on official ID. */
   firstName: string;
+  /** Legal family or last name. */
   lastName: string;
+  /** Ticked when the name is also written in a local script (e.g. Hindi, Tamil). */
+  hasLocalName: boolean;
+  localFirstName: string;
+  localLastName: string;
+  hasPreferredName: boolean;
+  /** Preferred (display) given name. */
   preferredName: string;
+  /** Preferred (display) family name. */
+  preferredLastName: string;
+  /** "YYYY-MM-DD". */
+  dateOfBirth: string;
+  nationality: string;
+  hometown: string;
   email: string;
+  phoneType: string;
   phoneCountryCode: string;
   phone: string;
+  /** Flat, house or apartment number and building. */
+  addressLine: string;
+  street: string;
+  locality: string;
   city: string;
   state: string;
-  country: string;
   postalCode: string;
   linkedIn: string;
+  /** GitHub, portfolio or personal website. */
   website: string;
   howDidYouHear: string;
-  // The one consent on this step: privacy policy plus data processing.
+  /**
+   * Privacy policy plus data processing. Kept here so saved drafts keep their
+   * shape, but it is ticked on the Resume & Experience step (the first step
+   * where the candidate gives us anything).
+   */
   privacyConsent: boolean;
 }
 
@@ -40,12 +65,22 @@ export interface Education {
   fromDate: string;
   /** Month and year, "YYYY-MM". */
   toDate: string;
-  /** Free text, because universities use a GPA, a letter grade or a percentage. */
+  /** Class 10, Class 12, Bachelor's ... (see EDUCATION_LEVELS). */
+  level: string;
+  /** University (for colleges) or board (CBSE, ICSE, state board) for Class 10 and 12. */
+  university: string;
+  /** City, state, country of the school or college. */
+  location: string;
+  /** How the score is measured (see GRADE_TYPES). */
+  gradeType: string;
+  /** The score itself, e.g. 8.4, 3.6 or 82. */
   grade: string;
 }
 
 export interface SkillsInfo {
+  /** Primary / core skills. */
   keySkills: string;
+  secondarySkills: string;
   certifications: string;
   languages: string;
 }
@@ -53,20 +88,77 @@ export interface SkillsInfo {
 export interface AdditionalQuestions {
   interest: string;
   yearsExperience: string;
+  /** Currency of every pay answer below (see CURRENCY_OPTIONS). */
+  salaryCurrency: string;
+  /** Current CTC: gross yearly package. India jobs only. */
+  currentCtc: string;
+  /** Expected CTC (gross, yearly). Shown as "Expected salary" outside India. */
   expectedSalary: string;
+  /** Current in-hand pay (net, after tax). India jobs only. */
+  currentInHand: string;
+  /** Expected in-hand pay (net, after tax). */
+  expectedInHand: string;
+  /** Hourly rate for freelance or contract work. Contract jobs only. */
+  hourlyRate: string;
   noticePeriod: string;
   earliestStartDate: string;
   willingRelocate: YesNo | '';
+  /** See TRAVEL_OPTIONS. */
+  willingToTravel: string;
   authorizedToWork: YesNo | '';
   needsSponsorship: YesNo | '';
+  /** Countries the candidate may work in without sponsorship. */
+  workAuthorizedCountries: string;
+  /** Experience / relieving letters are available for every job listed. */
+  relievingLetters: YesNo | '';
+  /** Can share tax forms, visas or work permits for every job listed. */
+  employmentProofs: YesNo | '';
+}
+
+export interface FamilyMember {
+  id: string;
+  name: string;
+  relationship: string;
+  /** "YYYY-MM-DD". */
+  dateOfBirth: string;
+  occupation: string;
+}
+
+/**
+ * Identity, documents and family. Every field is optional. ID numbers are
+ * sensitive: they are shown masked on the Review page.
+ */
+export interface IdentityInfo {
+  pan: string;
+  aadhaar: string;
+  uan: string;
+  voterId: string;
+  passportNumber: string;
+  /** "YYYY-MM-DD". */
+  passportExpiry: string;
+  bloodGroup: string;
+  maritalStatus: string;
+  familyMembers: FamilyMember[];
 }
 
 export interface EEOInfo {
   gender: string;
+  /** US only. */
   hispanicLatino: string;
+  /** US only. */
   race: string;
+  /** US only. */
   veteranStatus: string;
   disabilityStatus: string;
+  sexualOrientation: string;
+  /** India only. */
+  religion: string;
+  /** India only: General, OBC, SC, ST, EWS. */
+  community: string;
+  /** India only, free text. */
+  caste: string;
+  /** India only: ex-serviceman (former armed forces). */
+  exServiceman: string;
 }
 
 /** The job being applied for. Read-only for the candidate; it comes from the job post. */
@@ -104,8 +196,11 @@ export interface FormData {
   education: Education[];
   skills: SkillsInfo;
   additional: AdditionalQuestions;
+  identity: IdentityInfo;
   eeo: EEOInfo;
   documents: Documents;
+  /** Optional typed cover letter, as well as or instead of an uploaded one. */
+  coverLetterText: string;
   /** The one consent on Review: "the information I gave is accurate". */
   accuracyConfirmed: boolean;
 }
@@ -124,15 +219,27 @@ export const EMPTY_DOCUMENTS: Documents = {
 };
 
 export const EMPTY_PERSONAL: PersonalInfo = {
+  country: '',
   firstName: '',
   lastName: '',
+  hasLocalName: false,
+  localFirstName: '',
+  localLastName: '',
+  hasPreferredName: false,
   preferredName: '',
+  preferredLastName: '',
+  dateOfBirth: '',
+  nationality: '',
+  hometown: '',
   email: '',
+  phoneType: '',
   phoneCountryCode: '',
   phone: '',
+  addressLine: '',
+  street: '',
+  locality: '',
   city: '',
   state: '',
-  country: '',
   postalCode: '',
   linkedIn: '',
   website: '',
@@ -142,6 +249,7 @@ export const EMPTY_PERSONAL: PersonalInfo = {
 
 export const EMPTY_SKILLS: SkillsInfo = {
   keySkills: '',
+  secondarySkills: '',
   certifications: '',
   languages: '',
 };
@@ -161,12 +269,33 @@ export const EMPTY_JOB_INFO: JobInfo = {
 export const EMPTY_ADDITIONAL: AdditionalQuestions = {
   interest: '',
   yearsExperience: '',
+  salaryCurrency: 'INR',
+  currentCtc: '',
   expectedSalary: '',
+  currentInHand: '',
+  expectedInHand: '',
+  hourlyRate: '',
   noticePeriod: '',
   earliestStartDate: '',
   willingRelocate: '',
+  willingToTravel: '',
   authorizedToWork: '',
   needsSponsorship: '',
+  workAuthorizedCountries: '',
+  relievingLetters: '',
+  employmentProofs: '',
+};
+
+export const EMPTY_IDENTITY: IdentityInfo = {
+  pan: '',
+  aadhaar: '',
+  uan: '',
+  voterId: '',
+  passportNumber: '',
+  passportExpiry: '',
+  bloodGroup: '',
+  maritalStatus: '',
+  familyMembers: [],
 };
 
 export const EMPTY_EEO: EEOInfo = {
@@ -175,6 +304,11 @@ export const EMPTY_EEO: EEOInfo = {
   race: '',
   veteranStatus: '',
   disabilityStatus: '',
+  sexualOrientation: '',
+  religion: '',
+  community: '',
+  caste: '',
+  exServiceman: '',
 };
 
 export const INITIAL_FORM_DATA: FormData = {
@@ -184,8 +318,10 @@ export const INITIAL_FORM_DATA: FormData = {
   education: [],
   skills: { ...EMPTY_SKILLS },
   additional: { ...EMPTY_ADDITIONAL },
+  identity: { ...EMPTY_IDENTITY, familyMembers: [] },
   eeo: { ...EMPTY_EEO },
   documents: { ...EMPTY_DOCUMENTS },
+  coverLetterText: '',
   accuracyConfirmed: false,
 };
 
@@ -235,14 +371,78 @@ export const HOW_DID_YOU_HEAR_OPTIONS = [
 
 export const YES_NO_OPTIONS: YesNo[] = ['Yes', 'No'];
 
-// Step order follows common ATS flows (e.g. Workday, Greenhouse, Lever):
-// Job Information is kept in front, then the six candidate steps.
+// ----- India-first answer lists -----
+// "Prefer not to say" is offered on every personal or sensitive question.
+export const PREFER_NOT = 'Prefer not to say';
+
+export const PHONE_TYPE_OPTIONS = ['Mobile', 'Home', 'Work'];
+
+export const TRAVEL_OPTIONS = ['0%', '25%', '50%', '75%', '100%'];
+
+export const CURRENCY_OPTIONS = ['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD'];
+
+export const EDUCATION_LEVELS = [
+  'Class 10 (Secondary / Matriculation)',
+  'Class 12 (Higher Secondary / Intermediate)',
+  'Diploma',
+  "Bachelor's degree",
+  "Master's degree",
+  'Doctorate (PhD)',
+  'Other',
+];
+
+export const GRADE_TYPES = ['CGPA / DGPA (out of 10)', 'GPA (out of 4)', 'Percentage', 'Letter grade'];
+
+export const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', PREFER_NOT];
+
+export const MARITAL_STATUS_OPTIONS = ['Single', 'Married', 'Divorced', 'Widowed', 'Separated', PREFER_NOT];
+
+export const RELATIONSHIP_OPTIONS = ['Father', 'Mother', 'Spouse', 'Son', 'Daughter', 'Brother', 'Sister', 'Other'];
+
+export const SEXUAL_ORIENTATION_OPTIONS = [
+  'Straight (heterosexual)',
+  'Gay or lesbian',
+  'Bisexual',
+  'Asexual',
+  'Prefer to self-describe',
+  PREFER_NOT,
+];
+
+export const RELIGION_OPTIONS = [
+  'Hindu',
+  'Muslim',
+  'Christian',
+  'Sikh',
+  'Buddhist',
+  'Jain',
+  'Parsi (Zoroastrian)',
+  'Jewish',
+  'No religion',
+  'Other',
+  PREFER_NOT,
+];
+
+export const COMMUNITY_OPTIONS = [
+  'General',
+  'OBC (Other Backward Class)',
+  'SC (Scheduled Caste)',
+  'ST (Scheduled Tribe)',
+  'EWS (Economically Weaker Section)',
+  PREFER_NOT,
+];
+
+export const EX_SERVICEMAN_OPTIONS = ['Yes', 'No', PREFER_NOT];
+
+// Step order requested by the client: Job Information first, then the
+// candidate's resume, education and skills, then personal details and the
+// remaining questions.
 export const SECTION_LABELS = [
   'Job Information',
-  'Personal Information',
   'Resume & Experience',
   'Education & Skills',
+  'Personal Information',
   'Screening Questions',
+  'Identity, Documents & Family',
   'Equal Employment Opportunity',
   'Review & Submit',
 ];

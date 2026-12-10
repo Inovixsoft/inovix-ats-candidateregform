@@ -19,7 +19,7 @@ export function Field({ id, label, required, hint, error, success, children, cla
   return (
     <div className={`field ${className || ''}`}>
       {label && (
-        <label htmlFor={fieldId} className="field-label">
+        <label htmlFor={fieldId} id={`${fieldId}-label`} className="field-label">
           {label}
           {required && REQUIRE_FIELDS && <span className="field-required">*</span>}
         </label>
@@ -170,7 +170,8 @@ export interface RadioGroupProps {
 export function RadioGroup({ label, required, hint, error, name, options, value, onChange }: RadioGroupProps) {
   return (
     <Field id={name} label={label} required={required} hint={hint} error={error}>
-      <div className="radio-group">
+      {/* Named by the label of the Field around it, whose id is `${name}-label`. */}
+      <div className="radio-group" role="radiogroup" aria-labelledby={`${name}-label`}>
         {options.map((o) => (
           <label key={o.value} className="radio-item">
             <input

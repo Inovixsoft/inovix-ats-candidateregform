@@ -1574,6 +1574,14 @@ input, select, textarea {
   grid-column: 1 / -1;
 }
 
+/* A From / To pair (dates): one full row, two columns, also on small screens. */
+.date-pair {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
 /* ==========================================================================
    Progress: determinate bar
    ========================================================================== */

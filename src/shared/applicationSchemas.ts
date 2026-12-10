@@ -115,25 +115,113 @@ const websiteField = optional(
 const mustBeChecked = (message: string) =>
   z.preprocess((v) => (v === undefined || v === null ? false : v), z.literal(true, { error: message }));
 
-/* ---------- Step 1: Personal information ---------- */
+/* ---------- dates ---------- */
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseDay(v: string): Date | null {
+  if (!ISO_DATE.test(v)) return null;
+  const d = new Date(`${v}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function yearsAgo(years: number): Date {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setFullYear(d.getFullYear() - years);
+  return d;
+}
+
+const dateOfBirthField = optional(
+  z
+    .string()
+    .trim()
+    .refine((v) => parseDay(v) !== null, 'Enter a valid date of birth')
+    .refine((v) => {
+      const d = parseDay(v);
+      return !d || d <= yearsAgo(14);
+    }, 'Please check your date of birth: you must be at least 14 years old')
+    .refine((v) => {
+      const d = parseDay(v);
+      return !d || d >= yearsAgo(100);
+    }, 'Please check your date of birth'),
+);
+
+const optionalNameField = (label: string) =>
+  optional(
+    z
+      .string()
+      .trim()
+      .max(50, `${label} must be 50 characters or fewer`)
+      .regex(NAME_PATTERN, `${label} can only contain letters, spaces, hyphens, apostrophes and periods`),
+  );
+
+/* ---------- Resume & Experience: privacy consent ---------- */
+
+// The one consent, asked on the first step where the candidate gives us anything.
+export const consentSchema = z.object({
+  privacyConsent: mustBeChecked('Please accept the Privacy Policy and data processing to continue'),
+});
+
+/* ---------- Personal information ---------- */
 
 export const step1Schema = z.object({
-  firstName: nameField('First name'),
-  lastName: nameField('Last name'),
+  country: locationField('Country'),
+  firstName: nameField('Legal first name'),
+  lastName: nameField('Legal last name'),
+  localFirstName: optionalNameField('First name in local script'),
+  localLastName: optionalNameField('Last name in local script'),
   preferredName: preferredNameField,
+  preferredLastName: optionalNameField('Preferred last name'),
+  dateOfBirth: dateOfBirthField,
+  nationality: locationField('Nationality'),
+  hometown: locationField('Hometown'),
   email: emailField,
+  phoneType: optional(z.string().trim().max(20)),
   phoneCountryCode: phoneCountryCodeField,
   phone: phoneField,
+  addressLine: locationField('Flat / house number'),
+  street: locationField('Street'),
+  locality: locationField('Locality / area'),
   city: locationField('City'),
   state: locationField('State / region'),
-  country: locationField('Country'),
   postalCode: postalCodeField,
   linkedinUrl: linkedinField,
   websiteUrl: websiteField,
   howDidYouHear: optional(z.string().trim().max(100)),
-  // One consent on this step: privacy policy and data processing together.
-  privacyConsent: mustBeChecked('Please accept the Privacy Policy and data processing to continue'),
 });
+
+/* ---------- Identity, documents & family (all optional, format only) ---------- */
+
+const idField = (pattern: RegExp, message: string, clean: (v: string) => string = (v) => v.replace(/\s+/g, '')) =>
+  optional(z.string().trim().transform(clean).pipe(z.string().regex(pattern, message)));
+
+export const identitySchema = z.object({
+  // PAN: 5 letters, 4 digits, 1 letter, e.g. ABCDE1234F.
+  pan: idField(/^[A-Z]{5}\d{4}[A-Z]$/, 'Enter a valid PAN, e.g. ABCDE1234F', (v) => v.replace(/\s+/g, '').toUpperCase()),
+  // Aadhaar: 12 digits, never starting with 0 or 1.
+  aadhaar: idField(/^[2-9]\d{11}$/, 'Enter a valid 12-digit Aadhaar number', (v) => v.replace(/[\s-]+/g, '')),
+  // UAN (EPFO): 12 digits.
+  uan: idField(/^\d{12}$/, 'Enter a valid 12-digit UAN'),
+  // Voter ID (EPIC): 3 letters and 7 digits, e.g. ABC1234567.
+  voterId: idField(/^[A-Z]{3}\d{7}$/, 'Enter a valid Voter ID, e.g. ABC1234567', (v) => v.replace(/\s+/g, '').toUpperCase()),
+  // Passport numbers differ by country, so only letters and digits are checked.
+  passportNumber: idField(/^[A-Z0-9]{6,12}$/, 'Enter a valid passport number (6 to 12 letters or digits)', (v) =>
+    v.replace(/\s+/g, '').toUpperCase(),
+  ),
+  passportExpiry: optional(
+    z
+      .string()
+      .trim()
+      .refine((v) => parseDay(v) !== null, 'Enter a valid expiry date')
+      .refine((v) => {
+        const d = parseDay(v);
+        return !d || d >= yearsAgo(0);
+      }, 'This passport has expired. Please enter a valid passport'),
+  ),
+});
+
+export type IdentityInput = z.input<typeof identitySchema>;
 
 /* ---------- Review: final confirmation ---------- */
 
