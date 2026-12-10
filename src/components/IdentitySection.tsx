@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Field, Input, Select } from './ui';
 import {
@@ -9,7 +10,7 @@ import {
   OTHER,
 } from '../types';
 
-type TextKey = Exclude<keyof IdentityInfo, 'familyMembers'>;
+type TextKey = Exclude<keyof IdentityInfo, 'familyMembers' | 'noFamilyMembers'>;
 
 interface IdentitySectionProps {
   value: IdentityInfo;
@@ -111,9 +112,20 @@ export function IdentitySection({ value, onChange, errors, india }: IdentitySect
     'aria-invalid': errors[key] ? true : undefined,
   });
 
-  const addMember = () => onChange({ ...value, familyMembers: [...value.familyMembers, newMember()] });
-  const removeMember = (memberId: string) =>
-    onChange({ ...value, familyMembers: value.familyMembers.filter((m) => m.id !== memberId) });
+  // Show one empty family member by default, unless the applicant removed it.
+  const needsFirstMember = !value.noFamilyMembers && value.familyMembers.length === 0;
+  useEffect(() => {
+    if (needsFirstMember) onChange({ ...value, familyMembers: [newMember()] });
+    // Only when the list becomes empty without being cleared on purpose.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsFirstMember]);
+
+  const addMember = () =>
+    onChange({ ...value, familyMembers: [...value.familyMembers, newMember()], noFamilyMembers: false });
+  const removeMember = (memberId: string) => {
+    const rest = value.familyMembers.filter((m) => m.id !== memberId);
+    onChange({ ...value, familyMembers: rest, noFamilyMembers: rest.length === 0 });
+  };
   const changeMember = (memberId: string, patch: Partial<FamilyMember>) =>
     onChange({
       ...value,

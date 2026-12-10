@@ -145,6 +145,8 @@ export interface IdentityInfo {
   bloodGroup: string;
   maritalStatus: string;
   familyMembers: FamilyMember[];
+  /** True when the applicant removed the family member shown by default. */
+  noFamilyMembers: boolean;
 }
 
 export interface EEOInfo {
@@ -315,6 +317,7 @@ export const EMPTY_IDENTITY: IdentityInfo = {
   bloodGroup: '',
   maritalStatus: '',
   familyMembers: [],
+  noFamilyMembers: false,
 };
 
 export const EMPTY_EEO: EEOInfo = {

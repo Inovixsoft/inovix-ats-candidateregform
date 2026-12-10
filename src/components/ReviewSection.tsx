@@ -4,7 +4,7 @@ import { CircleAlert } from 'lucide-react';
 import { formatFileSize } from './ui';
 import { REQUIRE_FIELDS } from '../config';
 import { maskId } from '../lib/region';
-import { isBlankEducation, isBlankExperience } from '../lib/api';
+import { isBlankEducation, isBlankExperience, isBlankFamilyMember } from '../lib/api';
 
 interface ReviewSectionProps {
   data: FormData;
@@ -52,6 +52,7 @@ export function ReviewSection({
   // Leave out the empty entry shown by default if nothing was typed in it.
   const workExperience = data.workExperience.filter((e) => !isBlankExperience(e));
   const education = data.education.filter((e) => !isBlankEducation(e));
+  const familyMembers = data.identity.familyMembers.filter((m) => !isBlankFamilyMember(m));
   const phone = join([personal.phoneCountryCode, personal.phone], ' ');
   const month = (v: string) => {
     if (!v) return '—';
@@ -238,9 +239,9 @@ export function ReviewSection({
           <Item label="Blood group">{blank(identity.bloodGroup)}</Item>
           <Item label="Marital status">{blank(identity.maritalStatus)}</Item>
           <Item label="Family members" full>
-            {identity.familyMembers.length === 0
+            {familyMembers.length === 0
               ? '—'
-              : identity.familyMembers
+              : familyMembers
                   .map((m) => join([m.name, m.relationship && `(${withOther(m.relationship, m.relationshipOther)})`, m.occupation], ' ') || 'Not filled in')
                   .join('; ')}
           </Item>

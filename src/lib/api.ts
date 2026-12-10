@@ -20,7 +20,7 @@
  *   GET  /drafts/:token                       -> { applicationId, step, data }
  */
 import { API_BASE_URL } from '../config';
-import type { Education, FormData as ApplicationData, JobInfo, UploadedFile, WorkExperience } from '../types';
+import type { Education, FamilyMember, FormData as ApplicationData, JobInfo, UploadedFile, WorkExperience } from '../types';
 
 /* ---------- shared types ---------- */
 
@@ -89,6 +89,11 @@ export function isBlankEducation(e: Education): boolean {
   ].every((v) => !v || !String(v).trim());
 }
 
+/** True when nothing has been typed in a family member entry. */
+export function isBlankFamilyMember(m: FamilyMember): boolean {
+  return [m.name, m.relationship, m.relationshipOther, m.dateOfBirth, m.occupation].every((v) => !v || !String(v).trim());
+}
+
 /** Strips File objects so the data can be sent as JSON or stored. */
 export function toDraftData(data: ApplicationData): DraftData {
   const strip = (f: UploadedFile): UploadedFile => ({ ...f, file: null });
@@ -97,6 +102,7 @@ export function toDraftData(data: ApplicationData): DraftData {
     // The empty entry shown by default is not sent until something is typed in it.
     workExperience: data.workExperience.filter((e) => !isBlankExperience(e)),
     education: data.education.filter((e) => !isBlankEducation(e)),
+    identity: { ...data.identity, familyMembers: data.identity.familyMembers.filter((m) => !isBlankFamilyMember(m)) },
     documents: {
       resume: strip(data.documents.resume),
       coverLetter: strip(data.documents.coverLetter),

@@ -20,6 +20,7 @@ import {
   resumeDraft,
   requestResumeLink,
   toDraftData,
+  isBlankFamilyMember,
   type StepKey,
   type SubmitReceipt,
 } from './lib/api';
@@ -247,7 +248,11 @@ export default function App() {
       count++;
     // Identity and EEO are optional: they count once anything is filled in.
     const { familyMembers, ...identityFields } = data.identity;
-    if (familyMembers.length > 0 || Object.values(identityFields).some((v) => !isEmpty(v))) count++;
+    if (
+      familyMembers.some((m) => !isBlankFamilyMember(m)) ||
+      Object.values(identityFields).some((v) => typeof v === 'string' && !isEmpty(v))
+    )
+      count++;
     if (Object.values(data.eeo).some((v) => !isEmpty(v))) count++;
     return count;
   }, [data]);
