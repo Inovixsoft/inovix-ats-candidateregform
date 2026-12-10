@@ -169,7 +169,7 @@ export interface EEOInfo {
   religionOther: string;
   /** India only: General, OBC, SC, ST, EWS. */
   community: string;
-  /** India only, free text. */
+  /** No longer asked on the form (removed Dec 2026). Kept so saved drafts and the server data keep their shape. */
   caste: string;
   /** India only: ex-serviceman (former armed forces). */
   exServiceman: string;
@@ -507,7 +507,8 @@ export const SECTION_LABELS = [
   'Education & Skills',
   'Personal Information',
   'Screening Questions',
-  'Identity, Documents & Family',
+  // 'Identity, Documents & Family' is hidden for now: it will be asked after a
+  // candidate is selected. Its code (IdentitySection, identity data, checks) is kept.
   'Equal Employment Opportunity',
   'Review & Submit',
 ];

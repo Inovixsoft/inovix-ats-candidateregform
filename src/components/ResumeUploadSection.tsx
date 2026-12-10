@@ -1,7 +1,7 @@
 import { ChangeEvent, DragEvent, useEffect, useRef, useState } from 'react';
 import { Documents, EMPTY_UPLOADED_FILE, UploadedFile } from '../types';
 import { Paperclip, FileText, CircleCheck, CircleAlert, LoaderCircle } from 'lucide-react';
-import { Field, TextArea, formatFileSize } from './ui';
+import { Field, RadioGroup, TextArea, formatFileSize } from './ui';
 import { useFeedback } from '../lib/feedback';
 import { BACKEND_CONNECTED, REQUIRE_FIELDS } from '../config';
 import { checkUploadFile, uploadFile, UPLOAD_ACCEPT, UPLOAD_MAX_MB, type UploadKind } from '../lib/api';
@@ -182,6 +182,13 @@ interface ResumeUploadSectionProps {
   errors: Record<string, string>;
 }
 
+type CoverLetterMode = 'upload' | 'type';
+
+const COVER_LETTER_MODES = [
+  { value: 'upload', label: 'Upload a file' },
+  { value: 'type', label: 'Type it here' },
+];
+
 export function ResumeUploadSection({
   documents,
   onDocumentsChange,
@@ -189,6 +196,21 @@ export function ResumeUploadSection({
   onCoverLetterTextChange,
   errors,
 }: ResumeUploadSectionProps) {
+  // One cover letter only: either an uploaded file or typed text. Opens on "Type" if text was already typed.
+  const [coverMode, setCoverMode] = useState<CoverLetterMode>(
+    coverLetterText.trim() && !documents.coverLetter.fileId ? 'type' : 'upload',
+  );
+
+  // Switching clears the other choice, so only one cover letter is ever sent.
+  const changeCoverMode = (mode: string) => {
+    if (mode === coverMode) return;
+    if (mode === 'type' && documents.coverLetter.fileId) {
+      onDocumentsChange({ ...documents, coverLetter: { ...EMPTY_UPLOADED_FILE } });
+    }
+    if (mode === 'upload' && coverLetterText) onCoverLetterTextChange('');
+    setCoverMode(mode as CoverLetterMode);
+  };
+
   return (
     <section className="form-section">
       <div className="section-header">
@@ -205,14 +227,35 @@ export function ResumeUploadSection({
           error={errors.resume}
           onChange={(doc) => onDocumentsChange({ ...documents, resume: doc })}
         />
-        <UploadField
-          docKey="coverLetter"
-          kind="coverLetter"
-          label="Upload Cover Letter"
-          value={documents.coverLetter}
-          error={errors.coverLetter}
-          onChange={(doc) => onDocumentsChange({ ...documents, coverLetter: doc })}
-        />
+        <div className="field-stack">
+          <RadioGroup
+            name="cover-letter-mode"
+            label="Cover Letter"
+            hint="Optional. Upload a file or type it here. Switching clears the other one."
+            options={COVER_LETTER_MODES}
+            value={coverMode}
+            onChange={changeCoverMode}
+          />
+          {coverMode === 'upload' ? (
+            <UploadField
+              docKey="coverLetter"
+              kind="coverLetter"
+              label="Upload Cover Letter"
+              value={documents.coverLetter}
+              error={errors.coverLetter}
+              onChange={(doc) => onDocumentsChange({ ...documents, coverLetter: doc })}
+            />
+          ) : (
+            <Field id="cover-letter-text" label="Type your cover letter" hint="Up to 5000 characters">
+              <TextArea
+                id="cover-letter-text"
+                value={coverLetterText}
+                onChange={(e) => onCoverLetterTextChange(e.target.value)}
+                maxLength={5000}
+              />
+            </Field>
+          )}
+        </div>
         <UploadField
           docKey="additionalDocuments"
           kind="document"
@@ -221,17 +264,6 @@ export function ResumeUploadSection({
           error={errors.additionalDocuments}
           onChange={(doc) => onDocumentsChange({ ...documents, additionalDocuments: doc })}
         />
-      </div>
-
-      <div className="form-grid full">
-        <Field id="cover-letter-text" label="Or type your cover letter" hint="Optional">
-          <TextArea
-            id="cover-letter-text"
-            value={coverLetterText}
-            onChange={(e) => onCoverLetterTextChange(e.target.value)}
-            maxLength={5000}
-          />
-        </Field>
       </div>
 
       <div className="section-divider" />

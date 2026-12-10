@@ -2,7 +2,7 @@
  * Which country's questions to show.
  *
  * The form is mostly used for India-based hiring. India-only questions
- * (PAN, Aadhaar, UAN, Voter ID, current CTC, community, caste, religion) show
+ * (PAN, Aadhaar, UAN, Voter ID, current CTC, community, religion) show
  * for India jobs. US-only questions (Hispanic or Latino, US race list, US
  * veteran status) show for every other job.
  *

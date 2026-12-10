@@ -1,4 +1,10 @@
-import { HOW_DID_YOU_HEAR_OPTIONS, PHONE_TYPE_OPTIONS, PersonalInfo } from '../types';
+import {
+  BLOOD_GROUP_OPTIONS,
+  HOW_DID_YOU_HEAR_OPTIONS,
+  MARITAL_STATUS_OPTIONS,
+  PHONE_TYPE_OPTIONS,
+  PersonalInfo,
+} from '../types';
 import { Field, Input, Select } from './ui';
 import { REQUIRE_FIELDS } from '../config';
 
@@ -11,12 +17,24 @@ interface PersonalInfoSectionProps {
   /** Called when a field loses focus, with the latest value, so it can be validated. */
   onFieldBlur?: (field: keyof PersonalInfo, value: PersonalInfo) => void;
   errors: Record<string, string>;
+  /** Blood group and marital status. Saved with the identity data, shown here. */
+  bloodGroup: string;
+  maritalStatus: string;
+  onDetailsChange: (details: { bloodGroup?: string; maritalStatus?: string }) => void;
 }
 
 /** Today as "YYYY-MM-DD", the latest date the date-of-birth picker allows. */
 const today = () => new Date().toISOString().slice(0, 10);
 
-export function PersonalInfoSection({ value, onChange, onFieldBlur, errors }: PersonalInfoSectionProps) {
+export function PersonalInfoSection({
+  value,
+  onChange,
+  onFieldBlur,
+  errors,
+  bloodGroup,
+  maritalStatus,
+  onDetailsChange,
+}: PersonalInfoSectionProps) {
   const handleChange =
     (key: TextKey) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
       onChange({ ...value, [key]: e.target.value });
@@ -135,6 +153,22 @@ export function PersonalInfoSection({ value, onChange, onFieldBlur, errors }: Pe
         </Field>
         <Field id="hometown" label="Hometown" hint="Optional">
           <Input {...text('hometown', 'hometown')} maxLength={100} />
+        </Field>
+        <Field id="blood-group" label="Blood group" hint="Optional">
+          <Select
+            id="blood-group"
+            value={bloodGroup}
+            onChange={(e) => onDetailsChange({ bloodGroup: e.target.value })}
+            options={BLOOD_GROUP_OPTIONS.map((o) => ({ value: o, label: o }))}
+          />
+        </Field>
+        <Field id="marital-status" label="Marital status" hint="Optional">
+          <Select
+            id="marital-status"
+            value={maritalStatus}
+            onChange={(e) => onDetailsChange({ maritalStatus: e.target.value })}
+            options={MARITAL_STATUS_OPTIONS.map((o) => ({ value: o, label: o }))}
+          />
         </Field>
       </div>
 

@@ -10,7 +10,6 @@ import {
 } from './types';
 import { mergeDraft } from './lib/draft';
 import { isIndiaHiring } from './lib/region';
-import { IdentitySection } from './components/IdentitySection';
 import { PrivacyConsent } from './components/PrivacyConsent';
 import { reviewSchema } from './shared/applicationSchemas';
 import {
@@ -20,13 +19,12 @@ import {
   resumeDraft,
   requestResumeLink,
   toDraftData,
-  isBlankFamilyMember,
   type StepKey,
   type SubmitReceipt,
 } from './lib/api';
 import { SaveForLaterDialog, type SendResult } from './components/SaveForLaterDialog';
 import { type JobLoadState } from './components/JobInfoSection';
-import { validateConsent, validateIdentity, validateStep1, validateStep1Field } from './lib/step1';
+import { validateConsent, validateStep1, validateStep1Field } from './lib/step1';
 import { ProgressIndicator } from './components/ProgressIndicator';
 import { AppHeader } from './components/AppHeader';
 import { AppFooter } from './components/AppFooter';
@@ -45,7 +43,7 @@ import { SuccessScreen } from './components/SuccessScreen';
 import { SkillsSection } from './components/SkillsSection';
 import { BACKEND_CONNECTED, DEFAULT_JOB_ID, REQUIRE_FIELDS } from './config';
 
-const DATA_SECTIONS = SECTION_LABELS.slice(0, -1); // 7 form steps; the last label is Review & Submit
+const DATA_SECTIONS = SECTION_LABELS.slice(0, -1); // 6 form steps; the last label is Review & Submit
 const REVIEW_INDEX = SECTION_LABELS.length - 1;
 
 // Step positions, in the order set in SECTION_LABELS.
@@ -55,16 +53,15 @@ const STEP = {
   education: 2,
   personal: 3,
   screening: 4,
-  identity: 5,
-  eeo: 6,
+  eeo: 5,
 } as const;
 
 /**
- * What each form step is called when it is saved to the server. The server
- * does not know the Identity step yet, so it is saved under "screening" (the
- * step before it), whose checks are already met by then.
+ * What each form step is called when it is saved to the server.
+ * The Identity, Documents & Family step is hidden for now (it will be asked
+ * after a candidate is selected), so it has no step here.
  */
-const STEP_KEYS: StepKey[] = ['job', 'experience', 'education', 'personal', 'screening', 'screening', 'eeo'];
+const STEP_KEYS: StepKey[] = ['job', 'experience', 'education', 'personal', 'screening', 'eeo'];
 
 /**
  * The server still numbers the steps in the old order (job, personal,
@@ -72,8 +69,8 @@ const STEP_KEYS: StepKey[] = ['job', 'experience', 'education', 'personal', 'scr
  * the "reopen at" step number, so "finish later" links keep working both for
  * drafts saved before this change and for new ones.
  */
-const TO_SERVER_STEP = [0, 2, 3, 1, 4, 4, 5, 6]; // index: new step -> server step
-const FROM_SERVER_STEP = [0, 3, 1, 2, 4, 6, 7]; // index: server step -> new step
+const TO_SERVER_STEP = [0, 2, 3, 1, 4, 5, 6]; // index: new step -> server step
+const FROM_SERVER_STEP = [0, 3, 1, 2, 4, 5, 6]; // index: server step -> new step
 
 /** Reads ?job= and ?resume= from the address bar. */
 function readUrlParams() {
@@ -128,8 +125,6 @@ function sectionErrors(index: number, data: FormData): Record<string, string> {
       return validateStep1(data.personal);
     case STEP.screening:
       return validateAdditional(data.additional);
-    case STEP.identity:
-      return validateIdentity(data.identity);
     default:
       return {};
   }
@@ -246,13 +241,7 @@ export default function App() {
       data.additional.needsSponsorship
     )
       count++;
-    // Identity and EEO are optional: they count once anything is filled in.
-    const { familyMembers, ...identityFields } = data.identity;
-    if (
-      familyMembers.some((m) => !isBlankFamilyMember(m)) ||
-      Object.values(identityFields).some((v) => typeof v === 'string' && !isEmpty(v))
-    )
-      count++;
+    // EEO is optional: it counts once anything is filled in.
     if (Object.values(data.eeo).some((v) => !isEmpty(v))) count++;
     return count;
   }, [data]);
@@ -510,6 +499,9 @@ export default function App() {
             onChange={handlePersonalChange}
             onFieldBlur={handlePersonalBlur}
             errors={errors}
+            bloodGroup={data.identity.bloodGroup}
+            maritalStatus={data.identity.maritalStatus}
+            onDetailsChange={(details) => updateField('identity', { ...data.identity, ...details })}
           />
         );
       case STEP.screening:
@@ -520,27 +512,6 @@ export default function App() {
             errors={errors}
             india={india}
             contractJob={data.jobInfo.employmentType === 'Contract'}
-          />
-        );
-      case STEP.identity:
-        return (
-          <IdentitySection
-            value={data.identity}
-            onChange={(v) => {
-              updateField('identity', v);
-              // Clear a format message as soon as that field changes.
-              setErrors((prev) => {
-                const changed = Object.keys(prev).filter(
-                  (k) => k in v && v[k as keyof typeof v] !== data.identity[k as keyof typeof v],
-                );
-                if (changed.length === 0) return prev;
-                const next = { ...prev };
-                changed.forEach((k) => delete next[k]);
-                return next;
-              });
-            }}
-            errors={errors}
-            india={india}
           />
         );
       case STEP.eeo:

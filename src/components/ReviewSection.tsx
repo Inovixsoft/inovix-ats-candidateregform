@@ -3,8 +3,7 @@ import { FormData, WorkExperience, Education } from '../types';
 import { CircleAlert } from 'lucide-react';
 import { formatFileSize } from './ui';
 import { REQUIRE_FIELDS } from '../config';
-import { maskId } from '../lib/region';
-import { isBlankEducation, isBlankExperience, isBlankFamilyMember } from '../lib/api';
+import { isBlankEducation, isBlankExperience } from '../lib/api';
 
 interface ReviewSectionProps {
   data: FormData;
@@ -52,7 +51,6 @@ export function ReviewSection({
   // Leave out the empty entry shown by default if nothing was typed in it.
   const workExperience = data.workExperience.filter((e) => !isBlankExperience(e));
   const education = data.education.filter((e) => !isBlankEducation(e));
-  const familyMembers = data.identity.familyMembers.filter((m) => !isBlankFamilyMember(m));
   const phone = join([personal.phoneCountryCode, personal.phone], ' ');
   const month = (v: string) => {
     if (!v) return '—';
@@ -60,7 +58,6 @@ export function ReviewSection({
     return new Date(y, m - 1).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
   };
   const money = (v: string) => (v ? `${additional.salaryCurrency || 'INR'} ${v}` : '—');
-  const masked = (v: string) => (v ? maskId(v) : '—');
 
   return (
     <section className="form-section">
@@ -86,11 +83,10 @@ export function ReviewSection({
             {documents.resume.name || '—'}
             {documents.resume.size ? ` (${formatFileSize(documents.resume.size)})` : ''}
           </Item>
-          <Item label="Cover letter">{documents.coverLetter.name || '—'}</Item>
-          <Item label="Additional documents">{documents.additionalDocuments.name || '—'}</Item>
-          <Item label="Typed cover letter" full>
-            {blank(data.coverLetterText)}
+          <Item label="Cover letter" full={!documents.coverLetter.name && !!data.coverLetterText.trim()}>
+            {documents.coverLetter.name || blank(data.coverLetterText.trim())}
           </Item>
+          <Item label="Additional documents">{documents.additionalDocuments.name || '—'}</Item>
           <Item label="Privacy consent">{personal.privacyConsent ? 'Accepted' : 'Not accepted'}</Item>
         </div>
       </div>
@@ -173,6 +169,8 @@ export function ReviewSection({
           <Item label="Date of birth">{blank(personal.dateOfBirth)}</Item>
           <Item label="Nationality">{blank(personal.nationality)}</Item>
           <Item label="Hometown">{blank(personal.hometown)}</Item>
+          <Item label="Blood group">{blank(identity.bloodGroup)}</Item>
+          <Item label="Marital status">{blank(identity.maritalStatus)}</Item>
           <Item label="Email">{blank(personal.email)}</Item>
           <Item label="Phone">
             {blank(phone)}
@@ -227,29 +225,6 @@ export function ReviewSection({
 
       <div className="review-card">
         <h3 className="review-title">
-          Identity, Documents &amp; Family <span className="badge badge-neutral">Optional</span>
-        </h3>
-        <div className="review-grid">
-          {india && <Item label="PAN">{masked(identity.pan)}</Item>}
-          {india && <Item label="Aadhaar">{masked(identity.aadhaar)}</Item>}
-          {india && <Item label="UAN">{masked(identity.uan)}</Item>}
-          {india && <Item label="Voter ID">{masked(identity.voterId)}</Item>}
-          <Item label="Passport">{masked(identity.passportNumber)}</Item>
-          <Item label="Passport expiry">{blank(identity.passportExpiry)}</Item>
-          <Item label="Blood group">{blank(identity.bloodGroup)}</Item>
-          <Item label="Marital status">{blank(identity.maritalStatus)}</Item>
-          <Item label="Family members" full>
-            {familyMembers.length === 0
-              ? '—'
-              : familyMembers
-                  .map((m) => join([m.name, m.relationship && `(${withOther(m.relationship, m.relationshipOther)})`, m.occupation], ' ') || 'Not filled in')
-                  .join('; ')}
-          </Item>
-        </div>
-      </div>
-
-      <div className="review-card">
-        <h3 className="review-title">
           Equal Employment Opportunity <span className="badge badge-neutral">Voluntary</span>
         </h3>
         <div className="review-grid">
@@ -259,7 +234,6 @@ export function ReviewSection({
             <>
               <Item label="Religion">{blank(eeo.religion && withOther(eeo.religion, eeo.religionOther))}</Item>
               <Item label="Community / category">{blank(eeo.community)}</Item>
-              <Item label="Caste">{blank(eeo.caste)}</Item>
               <Item label="Ex-serviceman">{blank(eeo.exServiceman)}</Item>
             </>
           ) : (

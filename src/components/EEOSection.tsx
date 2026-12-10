@@ -17,7 +17,7 @@ import {
 interface EEOSectionProps {
   value: EEOInfo;
   onChange: (value: EEOInfo) => void;
-  /** India job: ask religion, community, caste and ex-serviceman instead of the US-only questions. */
+  /** India job: ask religion, community and ex-serviceman instead of the US-only questions. */
   india: boolean;
 }
 
@@ -104,9 +104,6 @@ export function EEOSection({ value, onChange, india }: EEOSectionProps) {
               RELIGION_OPTIONS,
             )}
             {select('community', 'eeo-community', 'Community / category', COMMUNITY_OPTIONS)}
-            <Field id="eeo-caste" label="Caste" hint="Optional">
-              <Input id="eeo-caste" value={value.caste} onChange={fromInput('caste')} maxLength={100} />
-            </Field>
             {select('exServiceman', 'eeo-ex-serviceman', 'Are you an ex-serviceman?', EX_SERVICEMAN_OPTIONS)}
           </>
         ) : (
